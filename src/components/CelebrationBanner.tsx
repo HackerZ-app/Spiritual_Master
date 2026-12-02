@@ -1,0 +1,125 @@
+import { Ionicons } from '@expo/vector-icons';
+import React, { useEffect, useState } from 'react';
+import { Animated, Pressable, StyleSheet, Text, View } from 'react-native';
+
+import { COLORS, FONTS, RADII, SPACING } from '@/theme/tokens';
+
+interface CelebrationBannerProps {
+  visible: boolean;
+  completedRounds: number;
+  onDismiss: () => void;
+}
+
+export function CelebrationBanner({
+  visible,
+  completedRounds,
+  onDismiss,
+}: CelebrationBannerProps) {
+  const [opacity] = useState(() => new Animated.Value(0));
+  const [translateY] = useState(() => new Animated.Value(-10));
+
+  useEffect(() => {
+    if (visible) {
+      Animated.parallel([
+        Animated.timing(opacity, {
+          toValue: 1,
+          duration: 240,
+          useNativeDriver: true,
+        }),
+        Animated.spring(translateY, {
+          toValue: 0,
+          friction: 8,
+          tension: 140,
+          useNativeDriver: true,
+        }),
+      ]).start();
+    } else {
+      Animated.parallel([
+        Animated.timing(opacity, {
+          toValue: 0,
+          duration: 200,
+          useNativeDriver: true,
+        }),
+        Animated.timing(translateY, {
+          toValue: -10,
+          duration: 200,
+          useNativeDriver: true,
+        }),
+      ]).start();
+    }
+  }, [opacity, translateY, visible]);
+
+  if (!visible) {
+    return null;
+  }
+
+  const message =
+    completedRounds === 1
+      ? 'Haribol! 1 Round Completed'
+      : `Haribol! ${completedRounds} Rounds Completed`;
+
+  return (
+    <Animated.View
+      style={[
+        styles.wrapper,
+        {
+          opacity,
+          transform: [{ translateY }],
+        },
+      ]}
+      pointerEvents="box-none"
+    >
+      <Pressable
+        onPress={onDismiss}
+        style={styles.banner}
+        accessibilityRole="alert"
+        accessibilityLabel={message}
+      >
+        <View style={styles.iconCircle}>
+          <Ionicons name="sparkles" size={16} color={COLORS.primary} />
+        </View>
+        <Text style={styles.text}>{message}</Text>
+      </Pressable>
+    </Animated.View>
+  );
+}
+
+const styles = StyleSheet.create({
+  wrapper: {
+    position: 'absolute',
+    top: SPACING.md,
+    left: SPACING.md,
+    right: SPACING.md,
+    alignItems: 'center',
+    zIndex: 20,
+  },
+  banner: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 10,
+    backgroundColor: COLORS.surfaceElevated,
+    borderWidth: 1.5,
+    borderColor: COLORS.gold,
+    borderRadius: RADII.full,
+    paddingVertical: 10,
+    paddingHorizontal: 18,
+    shadowColor: COLORS.textPrimary,
+    shadowOffset: { width: 0, height: 6 },
+    shadowOpacity: 0.12,
+    shadowRadius: 14,
+    elevation: 8,
+  },
+  iconCircle: {
+    width: 26,
+    height: 26,
+    borderRadius: RADII.full,
+    backgroundColor: COLORS.primarySoft,
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
+  text: {
+    fontFamily: FONTS.serifSemiBold,
+    fontSize: 17,
+    color: COLORS.textPrimary,
+  },
+});
