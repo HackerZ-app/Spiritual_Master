@@ -11,6 +11,7 @@ import { GoalProgress } from '@/components/GoalProgress';
 import { HeaderBar } from '@/components/HeaderBar';
 import { ResetConfirmModal } from '@/components/ResetConfirmModal';
 import { useJapaStorage } from '@/hooks/useJapaStorage';
+import { useReminders } from '@/hooks/useReminders';
 import { COLORS, SPACING } from '@/theme/tokens';
 import { formatDisplayDate } from '@/utils/date';
 import {
@@ -34,6 +35,7 @@ export default function ChantingScreen() {
     resetCurrentRound,
     setDailyGoal,
   } = useJapaStorage();
+  const { settings: reminderSettings } = useReminders();
 
   const [celebrationVisible, setCelebrationVisible] = useState(false);
   const [celebrationRounds, setCelebrationRounds] = useState(0);
@@ -122,9 +124,14 @@ export default function ChantingScreen() {
             dateText={displayDate}
             streakDays={stats.currentStreak}
             totalPoints={stats.totalPoints}
+            remindersEnabled={reminderSettings.masterEnabled}
             onPressSadhana={() => {
               triggerSelectionHaptic();
               router.push('/sadhana');
+            }}
+            onPressReminders={() => {
+              triggerSelectionHaptic();
+              router.push('/reminders');
             }}
           />
           <GoalProgress

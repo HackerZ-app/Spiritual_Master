@@ -8,14 +8,18 @@ interface HeaderBarProps {
   dateText: string;
   streakDays?: number;
   totalPoints?: number;
+  remindersEnabled?: boolean;
   onPressSadhana?: () => void;
+  onPressReminders?: () => void;
 }
 
 export function HeaderBar({
   dateText,
   streakDays = 0,
   totalPoints = 0,
+  remindersEnabled = false,
   onPressSadhana,
+  onPressReminders,
 }: HeaderBarProps) {
   const streakLabel = streakDays === 1 ? '1 Day' : `${streakDays} Days`;
 
@@ -27,35 +31,56 @@ export function HeaderBar({
           <Text style={styles.dateText}>{dateText}</Text>
         </View>
 
-        <Pressable
-          onPress={onPressSadhana}
-          disabled={!onPressSadhana}
-          hitSlop={6}
-          style={({ pressed }) => [
-            styles.sadhanaPill,
-            pressed && onPressSadhana && styles.sadhanaPillPressed,
-          ]}
-          accessibilityRole="button"
-          accessibilityLabel={`Open Sadhana Log. Current streak: ${streakLabel}, ${totalPoints} points`}
-        >
-          <View style={styles.pillSegment}>
+        <View style={styles.rightActions}>
+          <Pressable
+            onPress={onPressReminders}
+            disabled={!onPressReminders}
+            hitSlop={6}
+            style={({ pressed }) => [
+              styles.reminderButton,
+              remindersEnabled && styles.reminderButtonActive,
+              pressed && onPressReminders && styles.reminderButtonPressed,
+            ]}
+            accessibilityRole="button"
+            accessibilityLabel="Configure smart chanting reminders"
+          >
             <Ionicons
-              name="flame"
-              size={14}
-              color={streakDays > 0 ? COLORS.primary : COLORS.textMuted}
+              name={remindersEnabled ? 'notifications' : 'notifications-outline'}
+              size={16}
+              color={remindersEnabled ? COLORS.primary : COLORS.textSecondary}
             />
-            <Text style={styles.streakText}>{streakLabel}</Text>
-          </View>
+          </Pressable>
 
-          <View style={styles.pillDivider} />
+          <Pressable
+            onPress={onPressSadhana}
+            disabled={!onPressSadhana}
+            hitSlop={6}
+            style={({ pressed }) => [
+              styles.sadhanaPill,
+              pressed && onPressSadhana && styles.sadhanaPillPressed,
+            ]}
+            accessibilityRole="button"
+            accessibilityLabel={`Open Sadhana Log. Current streak: ${streakLabel}, ${totalPoints} points`}
+          >
+            <View style={styles.pillSegment}>
+              <Ionicons
+                name="flame"
+                size={14}
+                color={streakDays > 0 ? COLORS.primary : COLORS.textMuted}
+              />
+              <Text style={styles.streakText}>{streakLabel}</Text>
+            </View>
 
-          <View style={styles.pillSegment}>
-            <Ionicons name="sparkles" size={13} color={COLORS.gold} />
-            <Text style={styles.pointsText}>{totalPoints}</Text>
-          </View>
+            <View style={styles.pillDivider} />
 
-          <Ionicons name="calendar-outline" size={14} color={COLORS.textSecondary} />
-        </Pressable>
+            <View style={styles.pillSegment}>
+              <Ionicons name="sparkles" size={13} color={COLORS.gold} />
+              <Text style={styles.pointsText}>{totalPoints}</Text>
+            </View>
+
+            <Ionicons name="calendar-outline" size={14} color={COLORS.textSecondary} />
+          </Pressable>
+        </View>
       </View>
 
       <View style={styles.mantraCard}>
@@ -97,6 +122,28 @@ const styles = StyleSheet.create({
     fontSize: 22,
     lineHeight: 26,
     color: COLORS.textPrimary,
+  },
+  rightActions: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 8,
+  },
+  reminderButton: {
+    width: 34,
+    height: 34,
+    borderRadius: RADII.full,
+    backgroundColor: COLORS.surface,
+    borderWidth: 1,
+    borderColor: COLORS.border,
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
+  reminderButtonActive: {
+    backgroundColor: COLORS.primarySoft,
+    borderColor: COLORS.goldSoft,
+  },
+  reminderButtonPressed: {
+    backgroundColor: COLORS.goldSoft,
   },
   sadhanaPill: {
     flexDirection: 'row',
