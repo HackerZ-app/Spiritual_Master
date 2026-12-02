@@ -1,10 +1,21 @@
 import { Ionicons } from '@expo/vector-icons';
 import { router } from 'expo-router';
-import React from 'react';
-import { ActivityIndicator, Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
+import React, { useState } from 'react';
+import {
+  ActivityIndicator,
+  Modal,
+  Pressable,
+  ScrollView,
+  StyleSheet,
+  Switch,
+  Text,
+  View,
+} from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 
 import { SadhanaHeatmap } from '@/components/SadhanaHeatmap';
+import { ShareSanghaModal } from '@/components/ShareSanghaModal';
+import { useAuth } from '@/hooks/useAuth';
 import { useJapaStorage } from '@/hooks/useJapaStorage';
 import { COLORS, FONTS, RADII, SPACING } from '@/theme/tokens';
 import { DAILY_GOAL_BONUS_POINTS, POINTS_PER_ROUND } from '@/types/japa';
@@ -38,19 +49,41 @@ export default function SadhanaScreen() {
     dailyRecords,
     dailyGoal,
     lastActiveDate,
+    isSadhanaPublic,
     todayRecord,
     stats,
-    seedSampleHistory,
+    setSadhanaPublic,
+    resetAllLocalData,
   } = useJapaStorage();
+  const { user: authUser, resetCloudData, syncSadhanaVisibility: syncVisibility } = useAuth();
+
+  const [shareModalVisible, setShareModalVisible] = useState(false);
+  const [resetModalVisible, setResetModalVisible] = useState(false);
 
   const handleBack = () => {
     triggerSelectionHaptic();
-    router.back();
+    if (router.canGoBack()) {
+      router.back();
+    } else {
+      router.replace('/');
+    }
   };
 
-  const handleSeedSampleHistory = () => {
+  const handleConfirmResetData = async () => {
     triggerSelectionHaptic();
-    seedSampleHistory();
+    await resetAllLocalData();
+    if (authUser) {
+      await resetCloudData();
+    }
+    setResetModalVisible(false);
+  };
+
+  const handleToggleVisibility = (nextPublic: boolean) => {
+    triggerSelectionHaptic();
+    setSadhanaPublic(nextPublic);
+    if (authUser) {
+      void syncVisibility(nextPublic);
+    }
   };
 
   if (!isLoaded) {
@@ -87,6 +120,33 @@ export default function SadhanaScreen() {
           showsVerticalScrollIndicator={false}
           contentContainerStyle={styles.scrollContent}
         >
+          <View style={styles.visibilityCard}>
+            <View style={styles.visibilityTextCol}>
+              <View style={styles.visibilityTitleRow}>
+                <Ionicons
+                  name={isSadhanaPublic ? 'globe-outline' : 'lock-closed-outline'}
+                  size={15}
+                  color={isSadhanaPublic ? COLORS.primary : COLORS.gold}
+                />
+                <Text style={styles.visibilityTitle}>
+                  Sadhana Visibility · {isSadhanaPublic ? 'Public' : 'Private'}
+                </Text>
+              </View>
+              <Text style={styles.visibilityHelper}>
+                {isSadhanaPublic
+                  ? 'Sangha members can tap your name in the feed to view your streak, points, and heatmap.'
+                  : 'Only you can see your streak, points, and 12-week heatmap.'}
+              </Text>
+            </View>
+            <Switch
+              value={isSadhanaPublic}
+              onValueChange={handleToggleVisibility}
+              trackColor={{ false: COLORS.border, true: COLORS.primary }}
+              thumbColor="#FFFFFF"
+              accessibilityLabel="Toggle Sadhana visibility between Private and Public"
+            />
+          </View>
+
           <View style={styles.statsGrid}>
             <StatTile
               icon="flame"
@@ -147,16 +207,76 @@ export default function SadhanaScreen() {
           </View>
 
           <Pressable
-            onPress={handleSeedSampleHistory}
-            style={({ pressed }) => [styles.seedButton, pressed && styles.seedButtonPressed]}
+            onPress={() => {
+              triggerSelectionHaptic();
+              setShareModalVisible(true);
+            }}
+            style={({ pressed }) => [styles.shareBtn, pressed && styles.shareBtnPressed]}
             accessibilityRole="button"
-            accessibilityLabel="Seed Sample History"
+            accessibilityLabel="Share Progress with Sangha"
           >
-            <Ionicons name="flask-outline" size={16} color={COLORS.primary} />
-            <Text style={styles.seedButtonText}>Seed Sample History</Text>
+            <Ionicons name="share-social-outline" size={16} color="#FFFFFF" />
+            <Text style={styles.shareBtnText}>Share Progress with Sangha</Text>
+          </Pressable>
+
+          <Pressable
+            onPress={() => {
+              triggerSelectionHaptic();
+              setResetModalVisible(true);
+            }}
+            style={({ pressed }) => [styles.resetDataBtn, pressed && styles.resetDataBtnPressed]}
+            accessibilityRole="button"
+            accessibilityLabel="Reset Local Data"
+          >
+            <Ionicons name="trash-outline" size={16} color={COLORS.danger} />
+            <Text style={styles.resetDataBtnText}>Reset Local Data</Text>
           </Pressable>
         </ScrollView>
       </View>
+
+      <ShareSanghaModal
+        visible={shareModalVisible}
+        onClose={() => setShareModalVisible(false)}
+      />
+
+      <Modal
+        visible={resetModalVisible}
+        transparent
+        animationType="fade"
+        onRequestClose={() => setResetModalVisible(false)}
+      >
+        <Pressable style={styles.modalBackdrop} onPress={() => setResetModalVisible(false)}>
+          <Pressable style={styles.modalDialog} onPress={(e) => e.stopPropagation()}>
+            <Text style={styles.modalTitle}>Reset Local Data?</Text>
+            <Text style={styles.modalBody}>
+              This clears all local bead counts, streaks, points, and Sadhana heatmap records
+              from this device. Going forward, only your real chanting rounds will be logged.
+            </Text>
+            <View style={styles.modalActions}>
+              <Pressable
+                onPress={() => setResetModalVisible(false)}
+                style={({ pressed }) => [
+                  styles.modalBtn,
+                  styles.modalCancelBtn,
+                  pressed && styles.modalCancelPressed,
+                ]}
+              >
+                <Text style={styles.modalCancelText}>Cancel</Text>
+              </Pressable>
+              <Pressable
+                onPress={handleConfirmResetData}
+                style={({ pressed }) => [
+                  styles.modalBtn,
+                  styles.modalConfirmBtn,
+                  pressed && styles.modalConfirmPressed,
+                ]}
+              >
+                <Text style={styles.modalConfirmText}>Reset Data</Text>
+              </Pressable>
+            </View>
+          </Pressable>
+        </Pressable>
+      </Modal>
     </SafeAreaView>
   );
 }
@@ -220,6 +340,37 @@ const styles = StyleSheet.create({
   scrollContent: {
     gap: SPACING.md,
     paddingBottom: SPACING.xl,
+  },
+  visibilityCard: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'space-between',
+    gap: SPACING.md,
+    backgroundColor: COLORS.surfaceElevated,
+    borderRadius: RADII.md,
+    borderWidth: 1,
+    borderColor: COLORS.border,
+    padding: SPACING.md,
+  },
+  visibilityTextCol: {
+    flex: 1,
+    gap: 4,
+  },
+  visibilityTitleRow: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 6,
+  },
+  visibilityTitle: {
+    fontFamily: FONTS.sansSemiBold,
+    fontSize: 14,
+    color: COLORS.textPrimary,
+  },
+  visibilityHelper: {
+    fontFamily: FONTS.sansRegular,
+    fontSize: 12,
+    lineHeight: 17,
+    color: COLORS.textSecondary,
   },
   statsGrid: {
     flexDirection: 'row',
@@ -289,7 +440,7 @@ const styles = StyleSheet.create({
     fontFamily: FONTS.sansSemiBold,
     color: COLORS.textPrimary,
   },
-  seedButton: {
+  resetDataBtn: {
     flexDirection: 'row',
     alignItems: 'center',
     justifyContent: 'center',
@@ -297,16 +448,100 @@ const styles = StyleSheet.create({
     paddingVertical: 12,
     paddingHorizontal: SPACING.md,
     borderRadius: RADII.md,
-    backgroundColor: COLORS.primarySoft,
+    backgroundColor: COLORS.dangerSoft,
     borderWidth: 1,
-    borderColor: COLORS.goldSoft,
+    borderColor: COLORS.danger,
   },
-  seedButtonPressed: {
-    backgroundColor: COLORS.goldSoft,
+  resetDataBtnPressed: {
+    opacity: 0.85,
   },
-  seedButtonText: {
+  resetDataBtnText: {
     fontFamily: FONTS.sansSemiBold,
     fontSize: 13,
-    color: COLORS.primary,
+    color: COLORS.danger,
+  },
+  modalBackdrop: {
+    flex: 1,
+    backgroundColor: COLORS.overlay,
+    alignItems: 'center',
+    justifyContent: 'center',
+    padding: SPACING.lg,
+  },
+  modalDialog: {
+    width: '100%',
+    maxWidth: 360,
+    backgroundColor: COLORS.surfaceElevated,
+    borderRadius: RADII.lg,
+    borderWidth: 1,
+    borderColor: COLORS.border,
+    padding: SPACING.lg,
+    gap: SPACING.md,
+  },
+  modalTitle: {
+    fontFamily: FONTS.serifSemiBold,
+    fontSize: 24,
+    color: COLORS.textPrimary,
+    textAlign: 'center',
+  },
+  modalBody: {
+    fontFamily: FONTS.sansRegular,
+    fontSize: 13,
+    lineHeight: 19,
+    color: COLORS.textSecondary,
+    textAlign: 'center',
+  },
+  modalActions: {
+    flexDirection: 'row',
+    gap: SPACING.sm + 4,
+    marginTop: SPACING.xs,
+  },
+  modalBtn: {
+    flex: 1,
+    paddingVertical: 12,
+    borderRadius: RADII.md,
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
+  modalCancelBtn: {
+    backgroundColor: COLORS.surface,
+    borderWidth: 1,
+    borderColor: COLORS.border,
+  },
+  modalCancelPressed: {
+    backgroundColor: COLORS.borderSubtle,
+  },
+  modalCancelText: {
+    fontFamily: FONTS.sansSemiBold,
+    fontSize: 14,
+    color: COLORS.textSecondary,
+  },
+  modalConfirmBtn: {
+    backgroundColor: COLORS.danger,
+  },
+  modalConfirmPressed: {
+    opacity: 0.85,
+  },
+  modalConfirmText: {
+    fontFamily: FONTS.sansSemiBold,
+    fontSize: 14,
+    color: '#FFFFFF',
+  },
+  shareBtn: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'center',
+    gap: 8,
+    paddingVertical: 13,
+    paddingHorizontal: SPACING.md,
+    borderRadius: RADII.md,
+    backgroundColor: COLORS.primary,
+  },
+  shareBtnPressed: {
+    backgroundColor: COLORS.primaryAccent,
+  },
+  shareBtnText: {
+    fontFamily: FONTS.sansSemiBold,
+    fontSize: 14,
+    color: '#FFFFFF',
   },
 });

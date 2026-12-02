@@ -19,6 +19,7 @@ import React, { useEffect } from 'react';
 import { Platform } from 'react-native';
 import { SafeAreaProvider } from 'react-native-safe-area-context';
 
+import { AuthProvider } from '@/hooks/useAuth';
 import { JapaStorageProvider } from '@/hooks/useJapaStorage';
 import { RemindersProvider } from '@/hooks/useReminders';
 import { COLORS } from '@/theme/tokens';
@@ -75,15 +76,17 @@ export default function RootLayout() {
   return (
     <SafeAreaProvider>
       <JapaStorageProvider>
-        <RemindersProvider>
-          <StatusBar style="dark" />
-          <Stack
-            screenOptions={{
-              headerShown: false,
-              contentStyle: { backgroundColor: COLORS.background },
-            }}
-          />
-        </RemindersProvider>
+        <AuthProvider>
+          <RemindersProvider>
+            <StatusBar style="dark" />
+            <Stack
+              screenOptions={{
+                headerShown: false,
+                contentStyle: { backgroundColor: COLORS.background },
+              }}
+            />
+          </RemindersProvider>
+        </AuthProvider>
       </JapaStorageProvider>
     </SafeAreaProvider>
   );

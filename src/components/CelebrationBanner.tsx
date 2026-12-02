@@ -8,12 +8,14 @@ interface CelebrationBannerProps {
   visible: boolean;
   completedRounds: number;
   onDismiss: () => void;
+  onShare?: () => void;
 }
 
 export function CelebrationBanner({
   visible,
   completedRounds,
   onDismiss,
+  onShare,
 }: CelebrationBannerProps) {
   const [opacity] = useState(() => new Animated.Value(0));
   const [translateY] = useState(() => new Animated.Value(-10));
@@ -79,6 +81,17 @@ export function CelebrationBanner({
           <Ionicons name="sparkles" size={16} color={COLORS.primary} />
         </View>
         <Text style={styles.text}>{message}</Text>
+        {onShare ? (
+          <Pressable
+            onPress={onShare}
+            hitSlop={6}
+            style={styles.sharePill}
+            accessibilityRole="button"
+            accessibilityLabel="Share progress with Sangha"
+          >
+            <Text style={styles.sharePillText}>Share</Text>
+          </Pressable>
+        ) : null}
       </Pressable>
     </Animated.View>
   );
@@ -121,5 +134,19 @@ const styles = StyleSheet.create({
     fontFamily: FONTS.serifSemiBold,
     fontSize: 17,
     color: COLORS.textPrimary,
+  },
+  sharePill: {
+    marginLeft: 4,
+    backgroundColor: COLORS.primarySoft,
+    borderWidth: 1,
+    borderColor: COLORS.goldSoft,
+    paddingHorizontal: 10,
+    paddingVertical: 4,
+    borderRadius: RADII.full,
+  },
+  sharePillText: {
+    fontFamily: FONTS.sansSemiBold,
+    fontSize: 12,
+    color: COLORS.primary,
   },
 });

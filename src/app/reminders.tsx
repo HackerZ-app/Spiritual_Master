@@ -78,7 +78,11 @@ export default function RemindersScreen() {
 
   const handleBack = () => {
     triggerSelectionHaptic();
-    router.back();
+    if (router.canGoBack()) {
+      router.back();
+    } else {
+      router.replace('/');
+    }
   };
 
   const handleMasterToggle = async (nextVal: boolean) => {

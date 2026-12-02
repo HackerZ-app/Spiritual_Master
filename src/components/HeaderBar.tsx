@@ -6,20 +6,26 @@ import { COLORS, FONTS, RADII, SPACING } from '@/theme/tokens';
 
 interface HeaderBarProps {
   dateText: string;
+  greeting?: string;
   streakDays?: number;
   totalPoints?: number;
   remindersEnabled?: boolean;
+  isSignedIn?: boolean;
   onPressSadhana?: () => void;
   onPressReminders?: () => void;
+  onPressSangha?: () => void;
 }
 
 export function HeaderBar({
   dateText,
+  greeting = 'Hare Krishna',
   streakDays = 0,
   totalPoints = 0,
   remindersEnabled = false,
+  isSignedIn = false,
   onPressSadhana,
   onPressReminders,
+  onPressSangha,
 }: HeaderBarProps) {
   const streakLabel = streakDays === 1 ? '1 Day' : `${streakDays} Days`;
 
@@ -27,11 +33,32 @@ export function HeaderBar({
     <View style={styles.container}>
       <View style={styles.topRow}>
         <View style={styles.dateColumn}>
-          <Text style={styles.eyebrow}>DAILY JAPA</Text>
+          <Text style={styles.eyebrow} numberOfLines={1}>
+            {greeting}
+          </Text>
           <Text style={styles.dateText}>{dateText}</Text>
         </View>
 
         <View style={styles.rightActions}>
+          <Pressable
+            onPress={onPressSangha}
+            disabled={!onPressSangha}
+            hitSlop={6}
+            style={({ pressed }) => [
+              styles.reminderButton,
+              isSignedIn && styles.reminderButtonActive,
+              pressed && onPressSangha && styles.reminderButtonPressed,
+            ]}
+            accessibilityRole="button"
+            accessibilityLabel="Open Sangha community feed"
+          >
+            <Ionicons
+              name={isSignedIn ? 'people' : 'people-outline'}
+              size={16}
+              color={isSignedIn ? COLORS.primary : COLORS.textSecondary}
+            />
+          </Pressable>
+
           <Pressable
             onPress={onPressReminders}
             disabled={!onPressReminders}
@@ -109,12 +136,14 @@ const styles = StyleSheet.create({
     justifyContent: 'space-between',
   },
   dateColumn: {
+    flex: 1,
     gap: 2,
+    paddingRight: 8,
   },
   eyebrow: {
     fontFamily: FONTS.sansSemiBold,
-    fontSize: 11,
-    letterSpacing: 1.4,
+    fontSize: 12,
+    letterSpacing: 0.4,
     color: COLORS.gold,
   },
   dateText: {

@@ -19,6 +19,7 @@ export interface JapaPersistedState {
   completedRoundsToday: number;
   dailyGoal: number;
   lastActiveDate: string;
+  isSadhanaPublic?: boolean;
   dailyRecords: Record<string, DailyRecord>;
 }
 

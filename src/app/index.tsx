@@ -10,6 +10,8 @@ import { GoalModal } from '@/components/GoalModal';
 import { GoalProgress } from '@/components/GoalProgress';
 import { HeaderBar } from '@/components/HeaderBar';
 import { ResetConfirmModal } from '@/components/ResetConfirmModal';
+import { ShareSanghaModal } from '@/components/ShareSanghaModal';
+import { useAuth } from '@/hooks/useAuth';
 import { useJapaStorage } from '@/hooks/useJapaStorage';
 import { useReminders } from '@/hooks/useReminders';
 import { COLORS, SPACING } from '@/theme/tokens';
@@ -36,11 +38,24 @@ export default function ChantingScreen() {
     setDailyGoal,
   } = useJapaStorage();
   const { settings: reminderSettings } = useReminders();
+  const { user, profile } = useAuth();
+
+  const greeting = useMemo(() => {
+    if (!user) return 'Hare Krishna';
+    const rawName =
+      profile?.display_name ??
+      (user.user_metadata?.display_name as string | undefined) ??
+      user.email?.split('@')[0] ??
+      '';
+    const firstName = rawName.trim().split(/\s+/)[0];
+    return firstName ? `Hare Krishna, ${firstName}` : 'Hare Krishna';
+  }, [user, profile?.display_name]);
 
   const [celebrationVisible, setCelebrationVisible] = useState(false);
   const [celebrationRounds, setCelebrationRounds] = useState(0);
   const [goalModalVisible, setGoalModalVisible] = useState(false);
   const [resetModalVisible, setResetModalVisible] = useState(false);
+  const [shareModalVisible, setShareModalVisible] = useState(false);
 
   const celebrationTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
 
@@ -117,14 +132,21 @@ export default function ChantingScreen() {
           visible={celebrationVisible}
           completedRounds={celebrationRounds}
           onDismiss={dismissCelebration}
+          onShare={() => {
+            dismissCelebration();
+            triggerSelectionHaptic();
+            setShareModalVisible(true);
+          }}
         />
 
         <View style={styles.topSection}>
           <HeaderBar
             dateText={displayDate}
+            greeting={greeting}
             streakDays={stats.currentStreak}
             totalPoints={stats.totalPoints}
             remindersEnabled={reminderSettings.masterEnabled}
+            isSignedIn={Boolean(user)}
             onPressSadhana={() => {
               triggerSelectionHaptic();
               router.push('/sadhana');
@@ -132,6 +154,10 @@ export default function ChantingScreen() {
             onPressReminders={() => {
               triggerSelectionHaptic();
               router.push('/reminders');
+            }}
+            onPressSangha={() => {
+              triggerSelectionHaptic();
+              router.push('/sangha');
             }}
           />
           <GoalProgress
@@ -167,6 +193,11 @@ export default function ChantingScreen() {
         currentBeads={currentBeads}
         onCancel={() => setResetModalVisible(false)}
         onConfirm={handleResetConfirm}
+      />
+
+      <ShareSanghaModal
+        visible={shareModalVisible}
+        onClose={() => setShareModalVisible(false)}
       />
     </SafeAreaView>
   );

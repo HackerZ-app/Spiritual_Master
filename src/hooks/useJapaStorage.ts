@@ -20,7 +20,7 @@ import {
   MIN_DAILY_GOAL,
   SadhanaStats,
 } from '@/types/japa';
-import { addDaysToDateKey, getLocalDateKey } from '@/utils/date';
+import { getLocalDateKey } from '@/utils/date';
 import { buildDailyRecord, calculateSadhanaStats } from '@/utils/sadhana';
 
 const STORAGE_KEY_V2 = '@japa/progress_v2';
@@ -33,6 +33,7 @@ function createInitialState(todayKey: string = getLocalDateKey()): JapaPersisted
     completedRoundsToday: 0,
     dailyGoal: DEFAULT_DAILY_GOAL,
     lastActiveDate: todayKey,
+    isSadhanaPublic: false,
     dailyRecords: {},
   };
 }
@@ -119,6 +120,7 @@ function sanitizeState(raw: unknown): JapaPersistedState {
     completedRoundsToday,
     dailyGoal,
     lastActiveDate,
+    isSadhanaPublic: typeof parsed.isSadhanaPublic === 'boolean' ? parsed.isSadhanaPublic : false,
     dailyRecords,
   };
 }
@@ -164,6 +166,7 @@ export interface UseJapaStorageReturn {
   completedRoundsToday: number;
   dailyGoal: number;
   lastActiveDate: string;
+  isSadhanaPublic: boolean;
   dailyRecords: Record<string, DailyRecord>;
   todayRecord: DailyRecord;
   stats: SadhanaStats;
@@ -171,48 +174,12 @@ export interface UseJapaStorageReturn {
   undoBead: () => boolean;
   resetCurrentRound: () => void;
   setDailyGoal: (goal: number) => void;
-  seedSampleHistory: () => void;
+  setSadhanaPublic: (isPublic: boolean) => void;
+  resetAllLocalData: () => Promise<void>;
+  mergeRemoteRecords: (mergedRecords: Record<string, DailyRecord>) => void;
 }
 
 const JapaStorageContext = createContext<UseJapaStorageReturn | null>(null);
-
-function generateSampleHistory(
-  todayKey: string,
-  goal: number,
-  existingTodayRecord?: DailyRecord
-): Record<string, DailyRecord> {
-  // Deterministic 10-week pattern showcasing all heatmap levels and a 5-day active streak ending yesterday
-  const samplePattern = [
-    0, 2, 4, 4, 1, 0, 3,
-    4, 4, 6, 2, 0, 4, 5,
-    1, 3, 4, 4, 4, 2, 0,
-    4, 5, 4, 0, 2, 4, 4,
-    3, 4, 6, 4, 1, 0, 4,
-    0, 2, 4, 4, 5, 4, 2,
-    4, 4, 0, 3, 4, 6, 4,
-    2, 4, 4, 5, 0, 1, 4,
-    4, 3, 0, 4, 4, 5, 6,
-    0, 2, 4, 4, 5, 4, 6,
-  ];
-
-  const records: Record<string, DailyRecord> = {};
-  const totalDays = samplePattern.length;
-
-  for (let idx = 0; idx < totalDays; idx++) {
-    const daysAgo = totalDays - idx; // ends at yesterday (1 day ago)
-    const dateKey = addDaysToDateKey(todayKey, -daysAgo);
-    const rounds = samplePattern[idx];
-    if (rounds > 0) {
-      records[dateKey] = buildDailyRecord(dateKey, rounds, goal);
-    }
-  }
-
-  if (existingTodayRecord && existingTodayRecord.roundsCompleted > 0) {
-    records[todayKey] = existingTodayRecord;
-  }
-
-  return records;
-}
 
 function useJapaStorageInternal(): UseJapaStorageReturn {
   const [state, setState] = useState<JapaPersistedState>(() => createInitialState());
@@ -403,19 +370,48 @@ function useJapaStorageInternal(): UseJapaStorageReturn {
     [commitState]
   );
 
-  const seedSampleHistory = useCallback(() => {
+  const setSadhanaPublic = useCallback(
+    (isPublic: boolean) => {
+      const todayKey = getLocalDateKey();
+      const { nextState: base } = rolloverIfNeeded(stateRef.current, todayKey);
+      commitState({
+        ...base,
+        isSadhanaPublic: isPublic,
+      });
+    },
+    [commitState]
+  );
+
+  const resetAllLocalData = useCallback(async () => {
     const todayKey = getLocalDateKey();
-    const { nextState: base } = rolloverIfNeeded(stateRef.current, todayKey);
-    const seededRecords = generateSampleHistory(
-      todayKey,
-      base.dailyGoal,
-      base.dailyRecords[todayKey]
-    );
-    commitState({
-      ...base,
-      dailyRecords: seededRecords,
-    });
-  }, [commitState]);
+    const freshState = createInitialState(todayKey);
+    stateRef.current = freshState;
+    setState(freshState);
+    try {
+      await AsyncStorage.removeItem(LEGACY_STORAGE_KEY_V1);
+      await AsyncStorage.setItem(STORAGE_KEY_V2, JSON.stringify(freshState));
+    } catch (error) {
+      console.warn('Failed to reset local Japa data:', error);
+    }
+  }, []);
+
+  const mergeRemoteRecords = useCallback(
+    (mergedRecords: Record<string, DailyRecord>) => {
+      const todayKey = getLocalDateKey();
+      const { nextState: base } = rolloverIfNeeded(stateRef.current, todayKey);
+      const todayMerged = mergedRecords[todayKey];
+      const nextCompletedToday = todayMerged
+        ? Math.max(base.completedRoundsToday, todayMerged.roundsCompleted)
+        : base.completedRoundsToday;
+
+      commitState({
+        ...base,
+        completedRoundsToday: nextCompletedToday,
+        dailyRecords: mergedRecords,
+      });
+    },
+    [commitState]
+  );
 
   const todayRecord = useMemo(
     () =>
@@ -435,6 +431,7 @@ function useJapaStorageInternal(): UseJapaStorageReturn {
     completedRoundsToday: state.completedRoundsToday,
     dailyGoal: state.dailyGoal,
     lastActiveDate: state.lastActiveDate,
+    isSadhanaPublic: Boolean(state.isSadhanaPublic),
     dailyRecords: state.dailyRecords,
     todayRecord,
     stats,
@@ -442,7 +439,9 @@ function useJapaStorageInternal(): UseJapaStorageReturn {
     undoBead,
     resetCurrentRound,
     setDailyGoal,
-    seedSampleHistory,
+    setSadhanaPublic,
+    resetAllLocalData,
+    mergeRemoteRecords,
   };
 }
 
