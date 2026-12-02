@@ -448,3 +448,33 @@ export async function fetchPublicDevoteeSadhana(
     dailyRecords,
   };
 }
+
+export async function fetchLeaderboard(
+  currentUserId: string | null
+): Promise<UserProfile[]> {
+  if (!supabase) return [];
+
+  const { data: publicProfiles, error } = await supabase
+    .from('profiles')
+    .select(
+      'id, display_name, avatar_seed, current_streak, longest_streak, total_rounds, total_points, is_sadhana_public, updated_at'
+    )
+    .eq('is_sadhana_public', true)
+    .order('total_points', { ascending: false })
+    .limit(25);
+
+  if (error) {
+    throw new Error(error.message);
+  }
+
+  const list = (publicProfiles ?? []) as UserProfile[];
+
+  if (currentUserId && !list.some((p) => p.id === currentUserId)) {
+    const own = await fetchUserProfile(currentUserId);
+    if (own) {
+      list.push(own);
+    }
+  }
+
+  return list;
+}

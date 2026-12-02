@@ -2,7 +2,8 @@ import { Ionicons } from '@expo/vector-icons';
 import React from 'react';
 import { Pressable, StyleSheet, Text, View } from 'react-native';
 
-import { COLORS, FONTS, RADII, SPACING } from '@/theme/tokens';
+import { useTheme } from '@/theme/ThemeContext';
+import { FONTS, RADII, SPACING } from '@/theme/tokens';
 
 interface HeaderBarProps {
   dateText: string;
@@ -11,6 +12,7 @@ interface HeaderBarProps {
   totalPoints?: number;
   remindersEnabled?: boolean;
   isSignedIn?: boolean;
+  onPressMenu?: () => void;
   onPressSadhana?: () => void;
   onPressReminders?: () => void;
   onPressSangha?: () => void;
@@ -23,20 +25,44 @@ export function HeaderBar({
   totalPoints = 0,
   remindersEnabled = false,
   isSignedIn = false,
+  onPressMenu,
   onPressSadhana,
   onPressReminders,
   onPressSangha,
 }: HeaderBarProps) {
+  const { colors } = useTheme();
   const streakLabel = streakDays === 1 ? '1 Day' : `${streakDays} Days`;
 
   return (
     <View style={styles.container}>
       <View style={styles.topRow}>
-        <View style={styles.dateColumn}>
-          <Text style={styles.eyebrow} numberOfLines={1}>
-            {greeting}
-          </Text>
-          <Text style={styles.dateText}>{dateText}</Text>
+        <View style={styles.leftCluster}>
+          <Pressable
+            onPress={onPressMenu}
+            disabled={!onPressMenu}
+            hitSlop={8}
+            style={({ pressed }) => [
+              styles.menuButton,
+              {
+                backgroundColor: colors.surface,
+                borderColor: colors.border,
+              },
+              pressed && onPressMenu && { backgroundColor: colors.primarySoft },
+            ]}
+            accessibilityRole="button"
+            accessibilityLabel="Open navigation menu"
+          >
+            <Ionicons name="menu-outline" size={20} color={colors.textPrimary} />
+          </Pressable>
+
+          <View style={styles.dateColumn}>
+            <Text style={[styles.eyebrow, { color: colors.gold }]} numberOfLines={1}>
+              {greeting}
+            </Text>
+            <Text style={[styles.dateText, { color: colors.textPrimary }]} numberOfLines={1}>
+              {dateText}
+            </Text>
+          </View>
         </View>
 
         <View style={styles.rightActions}>
@@ -46,8 +72,11 @@ export function HeaderBar({
             hitSlop={6}
             style={({ pressed }) => [
               styles.reminderButton,
-              isSignedIn && styles.reminderButtonActive,
-              pressed && onPressSangha && styles.reminderButtonPressed,
+              {
+                backgroundColor: isSignedIn ? colors.primarySoft : colors.surface,
+                borderColor: isSignedIn ? colors.goldSoft : colors.border,
+              },
+              pressed && onPressSangha && { backgroundColor: colors.goldSoft },
             ]}
             accessibilityRole="button"
             accessibilityLabel="Open Sangha community feed"
@@ -55,7 +84,7 @@ export function HeaderBar({
             <Ionicons
               name={isSignedIn ? 'people' : 'people-outline'}
               size={16}
-              color={isSignedIn ? COLORS.primary : COLORS.textSecondary}
+              color={isSignedIn ? colors.primary : colors.textSecondary}
             />
           </Pressable>
 
@@ -65,8 +94,11 @@ export function HeaderBar({
             hitSlop={6}
             style={({ pressed }) => [
               styles.reminderButton,
-              remindersEnabled && styles.reminderButtonActive,
-              pressed && onPressReminders && styles.reminderButtonPressed,
+              {
+                backgroundColor: remindersEnabled ? colors.primarySoft : colors.surface,
+                borderColor: remindersEnabled ? colors.goldSoft : colors.border,
+              },
+              pressed && onPressReminders && { backgroundColor: colors.goldSoft },
             ]}
             accessibilityRole="button"
             accessibilityLabel="Configure smart chanting reminders"
@@ -74,7 +106,7 @@ export function HeaderBar({
             <Ionicons
               name={remindersEnabled ? 'notifications' : 'notifications-outline'}
               size={16}
-              color={remindersEnabled ? COLORS.primary : COLORS.textSecondary}
+              color={remindersEnabled ? colors.primary : colors.textSecondary}
             />
           </Pressable>
 
@@ -84,7 +116,11 @@ export function HeaderBar({
             hitSlop={6}
             style={({ pressed }) => [
               styles.sadhanaPill,
-              pressed && onPressSadhana && styles.sadhanaPillPressed,
+              {
+                backgroundColor: colors.primarySoft,
+                borderColor: colors.goldSoft,
+              },
+              pressed && onPressSadhana && { backgroundColor: colors.goldSoft },
             ]}
             accessibilityRole="button"
             accessibilityLabel={`Open Sadhana Log. Current streak: ${streakLabel}, ${totalPoints} points`}
@@ -93,31 +129,41 @@ export function HeaderBar({
               <Ionicons
                 name="flame"
                 size={14}
-                color={streakDays > 0 ? COLORS.primary : COLORS.textMuted}
+                color={streakDays > 0 ? colors.primary : colors.textMuted}
               />
-              <Text style={styles.streakText}>{streakLabel}</Text>
+              <Text style={[styles.streakText, { color: colors.textPrimary }]}>
+                {streakLabel}
+              </Text>
             </View>
 
-            <View style={styles.pillDivider} />
+            <View style={[styles.pillDivider, { backgroundColor: colors.goldSoft }]} />
 
             <View style={styles.pillSegment}>
-              <Ionicons name="sparkles" size={13} color={COLORS.gold} />
-              <Text style={styles.pointsText}>{totalPoints}</Text>
+              <Ionicons name="sparkles" size={13} color={colors.gold} />
+              <Text style={[styles.pointsText, { color: colors.textSecondary }]}>
+                {totalPoints}
+              </Text>
             </View>
-
-            <Ionicons name="calendar-outline" size={14} color={COLORS.textSecondary} />
           </Pressable>
         </View>
       </View>
 
-      <View style={styles.mantraCard}>
+      <View
+        style={[
+          styles.mantraCard,
+          {
+            backgroundColor: colors.surface,
+            borderColor: colors.borderSubtle,
+          },
+        ]}
+      >
         <View style={styles.ornamentRow}>
-          <View style={styles.ornamentLine} />
-          <View style={styles.ornamentDot} />
-          <View style={styles.ornamentLine} />
+          <View style={[styles.ornamentLine, { backgroundColor: colors.goldSoft }]} />
+          <View style={[styles.ornamentDot, { backgroundColor: colors.gold }]} />
+          <View style={[styles.ornamentLine, { backgroundColor: colors.goldSoft }]} />
         </View>
 
-        <Text style={styles.mantraText}>
+        <Text style={[styles.mantraText, { color: colors.textPrimary }]}>
           {'Hare Krishna Hare Krishna\nKrishna Krishna Hare Hare\nHare Rama Hare Rama\nRama Rama Hare Hare'}
         </Text>
       </View>
@@ -134,59 +180,59 @@ const styles = StyleSheet.create({
     flexDirection: 'row',
     alignItems: 'center',
     justifyContent: 'space-between',
+    gap: 8,
+  },
+  leftCluster: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 10,
+    flex: 1,
+    minWidth: 0,
+  },
+  menuButton: {
+    width: 36,
+    height: 36,
+    borderRadius: RADII.full,
+    borderWidth: 1,
+    alignItems: 'center',
+    justifyContent: 'center',
   },
   dateColumn: {
     flex: 1,
-    gap: 2,
-    paddingRight: 8,
+    gap: 1,
+    minWidth: 0,
   },
   eyebrow: {
     fontFamily: FONTS.sansSemiBold,
     fontSize: 12,
-    letterSpacing: 0.4,
-    color: COLORS.gold,
+    letterSpacing: 0.3,
   },
   dateText: {
     fontFamily: FONTS.serifSemiBold,
-    fontSize: 22,
-    lineHeight: 26,
-    color: COLORS.textPrimary,
+    fontSize: 20,
+    lineHeight: 24,
   },
   rightActions: {
     flexDirection: 'row',
     alignItems: 'center',
-    gap: 8,
+    gap: 6,
   },
   reminderButton: {
     width: 34,
     height: 34,
     borderRadius: RADII.full,
-    backgroundColor: COLORS.surface,
     borderWidth: 1,
-    borderColor: COLORS.border,
     alignItems: 'center',
     justifyContent: 'center',
-  },
-  reminderButtonActive: {
-    backgroundColor: COLORS.primarySoft,
-    borderColor: COLORS.goldSoft,
-  },
-  reminderButtonPressed: {
-    backgroundColor: COLORS.goldSoft,
   },
   sadhanaPill: {
     flexDirection: 'row',
     alignItems: 'center',
-    gap: 8,
-    backgroundColor: COLORS.primarySoft,
+    gap: 7,
     borderWidth: 1,
-    borderColor: COLORS.goldSoft,
-    paddingHorizontal: 11,
+    paddingHorizontal: 10,
     paddingVertical: 6,
     borderRadius: RADII.full,
-  },
-  sadhanaPillPressed: {
-    backgroundColor: COLORS.goldSoft,
   },
   pillSegment: {
     flexDirection: 'row',
@@ -196,25 +242,20 @@ const styles = StyleSheet.create({
   pillDivider: {
     width: 1,
     height: 12,
-    backgroundColor: COLORS.goldSoft,
   },
   streakText: {
     fontFamily: FONTS.sansSemiBold,
     fontSize: 13,
-    color: COLORS.textPrimary,
     fontVariant: ['tabular-nums'],
   },
   pointsText: {
     fontFamily: FONTS.sansSemiBold,
     fontSize: 13,
-    color: COLORS.textSecondary,
     fontVariant: ['tabular-nums'],
   },
   mantraCard: {
-    backgroundColor: COLORS.surface,
     borderRadius: RADII.md,
     borderWidth: 1,
-    borderColor: COLORS.borderSubtle,
     paddingVertical: SPACING.sm + 4,
     paddingHorizontal: SPACING.md,
     alignItems: 'center',
@@ -229,20 +270,17 @@ const styles = StyleSheet.create({
   ornamentLine: {
     flex: 1,
     height: 1,
-    backgroundColor: COLORS.goldSoft,
   },
   ornamentDot: {
     width: 5,
     height: 5,
     borderRadius: RADII.full,
-    backgroundColor: COLORS.gold,
   },
   mantraText: {
     fontFamily: FONTS.serifMedium,
     fontSize: 17,
     lineHeight: 23,
     textAlign: 'center',
-    color: COLORS.textPrimary,
     letterSpacing: 0.2,
   },
 });

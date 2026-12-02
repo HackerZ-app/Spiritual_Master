@@ -2,7 +2,8 @@ import { Ionicons } from '@expo/vector-icons';
 import React, { useMemo, useState } from 'react';
 import { Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
 
-import { COLORS, FONTS, HEATMAP_COLORS, RADII, SPACING } from '@/theme/tokens';
+import { useTheme } from '@/theme/ThemeContext';
+import { FONTS, RADII, SPACING } from '@/theme/tokens';
 import { DailyRecord } from '@/types/japa';
 import {
   addDaysToDateKey,
@@ -42,6 +43,7 @@ export function SadhanaHeatmap({
   fallbackGoal,
   weeksToShow = 12,
 }: SadhanaHeatmapProps) {
+  const { colors } = useTheme();
   const [selectedDateKey, setSelectedDateKey] = useState<string>(todayKey);
 
   const weeks = useMemo<HeatmapWeek[]>(() => {
@@ -107,11 +109,18 @@ export function SadhanaHeatmap({
   };
 
   return (
-    <View style={styles.card}>
+    <View
+      style={[
+        styles.card,
+        { backgroundColor: colors.surfaceElevated, borderColor: colors.border },
+      ]}
+    >
       <View style={styles.headerRow}>
         <View>
-          <Text style={styles.title}>Sadhana Heatmap</Text>
-          <Text style={styles.subtitle}>Last {weeksToShow} weeks of daily japa</Text>
+          <Text style={[styles.title, { color: colors.textPrimary }]}>Sadhana Heatmap</Text>
+          <Text style={[styles.subtitle, { color: colors.textSecondary }]}>
+            Last {weeksToShow} weeks of daily japa
+          </Text>
         </View>
       </View>
 
@@ -125,7 +134,9 @@ export function SadhanaHeatmap({
             <View style={styles.monthSpacer} />
             {WEEKDAY_LABELS.map((label, idx) => (
               <View key={idx} style={styles.weekdayLabelCell}>
-                <Text style={styles.weekdayLabel}>{label}</Text>
+                <Text style={[styles.weekdayLabel, { color: colors.textMuted }]}>
+                  {label}
+                </Text>
               </View>
             ))}
           </View>
@@ -134,7 +145,10 @@ export function SadhanaHeatmap({
             {weeks.map((week) => (
               <View key={week.weekStartKey} style={styles.weekColumn}>
                 <View style={styles.monthCell}>
-                  <Text style={styles.monthLabel} numberOfLines={1}>
+                  <Text
+                    style={[styles.monthLabel, { color: colors.textSecondary }]}
+                    numberOfLines={1}
+                  >
                     {week.monthLabel}
                   </Text>
                 </View>
@@ -150,11 +164,21 @@ export function SadhanaHeatmap({
                       onPress={() => handleSelectCell(cell.dateKey)}
                       style={[
                         styles.cell,
-                        { backgroundColor: HEATMAP_COLORS[cell.level] },
-                        cell.level === 0 && styles.cellEmptyBorder,
+                        { backgroundColor: colors.heatmap[cell.level] },
+                        cell.level === 0 && {
+                          borderWidth: 1,
+                          borderColor: colors.borderSubtle,
+                        },
                         cell.isFuture && styles.cellFuture,
-                        isToday && !isSelected && styles.cellToday,
-                        isSelected && styles.cellSelected,
+                        isToday &&
+                          !isSelected && {
+                            borderWidth: 1.5,
+                            borderColor: colors.gold,
+                          },
+                        isSelected && {
+                          borderWidth: 2,
+                          borderColor: colors.textPrimary,
+                        },
                       ]}
                       accessibilityRole="button"
                       accessibilityLabel={`${formatDateKeyLong(cell.dateKey)}, ${
@@ -170,43 +194,52 @@ export function SadhanaHeatmap({
       </ScrollView>
 
       <View style={styles.legendRow}>
-        <Text style={styles.legendText}>Less</Text>
+        <Text style={[styles.legendText, { color: colors.textMuted }]}>Less</Text>
         <View style={styles.legendSwatches}>
           {LEGEND_LEVELS.map((lvl) => (
             <View
               key={lvl}
               style={[
                 styles.legendCell,
-                { backgroundColor: HEATMAP_COLORS[lvl] },
-                lvl === 0 && styles.cellEmptyBorder,
+                { backgroundColor: colors.heatmap[lvl] },
+                lvl === 0 && { borderWidth: 1, borderColor: colors.borderSubtle },
               ]}
             />
           ))}
         </View>
-        <Text style={styles.legendText}>More</Text>
+        <Text style={[styles.legendText, { color: colors.textMuted }]}>More</Text>
       </View>
 
-      <View style={styles.detailCard}>
+      <View
+        style={[
+          styles.detailCard,
+          { backgroundColor: colors.surface, borderColor: colors.borderSubtle },
+        ]}
+      >
         <View style={styles.detailTopRow}>
-          <Text style={styles.detailDate}>
+          <Text style={[styles.detailDate, { color: colors.textPrimary }]}>
             {selectedDateKey === todayKey
               ? `Today · ${formatDateKeyLong(selectedDateKey)}`
               : formatDateKeyLong(selectedDateKey)}
           </Text>
           {selectedGoalMet ? (
-            <View style={styles.goalMetPill}>
-              <Ionicons name="checkmark-circle" size={12} color={COLORS.success} />
-              <Text style={styles.goalMetText}>Goal Met</Text>
+            <View style={[styles.goalMetPill, { backgroundColor: colors.successSoft }]}>
+              <Ionicons name="checkmark-circle" size={12} color={colors.success} />
+              <Text style={[styles.goalMetText, { color: colors.success }]}>Goal Met</Text>
             </View>
           ) : null}
         </View>
 
         <View style={styles.detailBottomRow}>
-          <Text style={styles.detailMetric}>
-            <Text style={styles.detailStrong}>{selectedRounds}</Text>
+          <Text style={[styles.detailMetric, { color: colors.textSecondary }]}>
+            <Text style={[styles.detailStrong, { color: colors.textPrimary }]}>
+              {selectedRounds}
+            </Text>
             {` / ${selectedGoal} ${selectedGoal === 1 ? 'Round' : 'Rounds'}`}
           </Text>
-          <Text style={styles.detailPoints}>+{selectedPoints} pts</Text>
+          <Text style={[styles.detailPoints, { color: colors.primary }]}>
+            +{selectedPoints} pts
+          </Text>
         </View>
       </View>
     </View>
@@ -219,10 +252,8 @@ const CELL_GAP = 4;
 const styles = StyleSheet.create({
   card: {
     width: '100%',
-    backgroundColor: COLORS.surfaceElevated,
     borderRadius: RADII.lg,
     borderWidth: 1,
-    borderColor: COLORS.border,
     padding: SPACING.md,
     gap: SPACING.md,
   },
@@ -235,12 +266,10 @@ const styles = StyleSheet.create({
     fontFamily: FONTS.serifSemiBold,
     fontSize: 22,
     lineHeight: 26,
-    color: COLORS.textPrimary,
   },
   subtitle: {
     fontFamily: FONTS.sansRegular,
     fontSize: 12,
-    color: COLORS.textSecondary,
     marginTop: 2,
   },
   gridScrollContent: {
@@ -266,7 +295,6 @@ const styles = StyleSheet.create({
   weekdayLabel: {
     fontFamily: FONTS.sansMedium,
     fontSize: 10,
-    color: COLORS.textMuted,
   },
   weeksRow: {
     flexDirection: 'row',
@@ -282,27 +310,14 @@ const styles = StyleSheet.create({
   monthLabel: {
     fontFamily: FONTS.sansMedium,
     fontSize: 10,
-    color: COLORS.textSecondary,
   },
   cell: {
     width: CELL_SIZE,
     height: CELL_SIZE,
     borderRadius: 4,
   },
-  cellEmptyBorder: {
-    borderWidth: 1,
-    borderColor: COLORS.borderSubtle,
-  },
   cellFuture: {
     opacity: 0.28,
-  },
-  cellToday: {
-    borderWidth: 1.5,
-    borderColor: COLORS.gold,
-  },
-  cellSelected: {
-    borderWidth: 2,
-    borderColor: COLORS.textPrimary,
   },
   legendRow: {
     flexDirection: 'row',
@@ -323,13 +338,10 @@ const styles = StyleSheet.create({
   legendText: {
     fontFamily: FONTS.sansRegular,
     fontSize: 11,
-    color: COLORS.textMuted,
   },
   detailCard: {
-    backgroundColor: COLORS.surface,
     borderRadius: RADII.md,
     borderWidth: 1,
-    borderColor: COLORS.borderSubtle,
     paddingHorizontal: SPACING.md,
     paddingVertical: SPACING.sm + 4,
     gap: 6,
@@ -343,13 +355,11 @@ const styles = StyleSheet.create({
   detailDate: {
     fontFamily: FONTS.sansSemiBold,
     fontSize: 13,
-    color: COLORS.textPrimary,
   },
   goalMetPill: {
     flexDirection: 'row',
     alignItems: 'center',
     gap: 4,
-    backgroundColor: COLORS.successSoft,
     paddingHorizontal: 8,
     paddingVertical: 2,
     borderRadius: RADII.full,
@@ -357,7 +367,6 @@ const styles = StyleSheet.create({
   goalMetText: {
     fontFamily: FONTS.sansSemiBold,
     fontSize: 11,
-    color: COLORS.success,
   },
   detailBottomRow: {
     flexDirection: 'row',
@@ -367,17 +376,14 @@ const styles = StyleSheet.create({
   detailMetric: {
     fontFamily: FONTS.sansRegular,
     fontSize: 13,
-    color: COLORS.textSecondary,
     fontVariant: ['tabular-nums'],
   },
   detailStrong: {
     fontFamily: FONTS.sansBold,
-    color: COLORS.textPrimary,
   },
   detailPoints: {
     fontFamily: FONTS.sansBold,
     fontSize: 13,
-    color: COLORS.primary,
     fontVariant: ['tabular-nums'],
   },
 });

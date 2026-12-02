@@ -1,0 +1,442 @@
+import { Ionicons } from '@expo/vector-icons';
+import { router, usePathname } from 'expo-router';
+import React, { useEffect } from 'react';
+import {
+  Animated,
+  Modal,
+  Pressable,
+  StyleSheet,
+  Text,
+  View,
+} from 'react-native';
+import { useSafeAreaInsets } from 'react-native-safe-area-context';
+
+import { useAuth } from '@/hooks/useAuth';
+import { useJapaStorage } from '@/hooks/useJapaStorage';
+import { useTheme } from '@/theme/ThemeContext';
+import { FONTS, RADII, SPACING } from '@/theme/tokens';
+import { triggerSelectionHaptic } from '@/utils/haptics';
+
+interface AppDrawerProps {
+  visible: boolean;
+  onClose: () => void;
+}
+
+const DRAWER_WIDTH = 292;
+
+interface NavItem {
+  label: string;
+  route: '/account' | '/leaderboard' | '/reminders' | '/theme' | '/sadhana';
+  icon: keyof typeof Ionicons.glyphMap;
+  subtitle?: string;
+}
+
+function getInitials(name: string): string {
+  const parts = name.trim().split(/\s+/).filter(Boolean);
+  if (parts.length === 0) return 'GS';
+  if (parts.length === 1) return parts[0].slice(0, 2).toUpperCase();
+  return `${parts[0][0]}${parts[1][0]}`.toUpperCase();
+}
+
+export function AppDrawer({ visible, onClose }: AppDrawerProps) {
+  const insets = useSafeAreaInsets();
+  const pathname = usePathname();
+  const { colors, theme } = useTheme();
+  const { user, profile } = useAuth();
+  const { stats } = useJapaStorage();
+
+  const [slideAnim] = React.useState(() => new Animated.Value(-DRAWER_WIDTH));
+  const [backdropAnim] = React.useState(() => new Animated.Value(0));
+
+  useEffect(() => {
+    if (visible) {
+      slideAnim.setValue(-DRAWER_WIDTH);
+      backdropAnim.setValue(0);
+      Animated.parallel([
+        Animated.timing(slideAnim, {
+          toValue: 0,
+          duration: 240,
+          useNativeDriver: true,
+        }),
+        Animated.timing(backdropAnim, {
+          toValue: 1,
+          duration: 240,
+          useNativeDriver: true,
+        }),
+      ]).start();
+    }
+  }, [visible, slideAnim, backdropAnim]);
+
+  const handleClose = () => {
+    Animated.parallel([
+      Animated.timing(slideAnim, {
+        toValue: -DRAWER_WIDTH,
+        duration: 180,
+        useNativeDriver: true,
+      }),
+      Animated.timing(backdropAnim, {
+        toValue: 0,
+        duration: 180,
+        useNativeDriver: true,
+      }),
+    ]).start(() => {
+      onClose();
+    });
+  };
+
+  const handleNavigate = (route: NavItem['route']) => {
+    triggerSelectionHaptic();
+    onClose();
+    router.push(route);
+  };
+
+  const displayName = user
+    ? (profile?.display_name ??
+        (user.user_metadata?.display_name as string | undefined) ??
+        user.email?.split('@')[0] ??
+        'Sadhaka')
+    : 'Guest Sadhaka';
+
+  const navItems: NavItem[] = [
+    { label: 'Profile', route: '/account', icon: 'person-outline' },
+    { label: 'Leaderboard', route: '/leaderboard', icon: 'trophy-outline' },
+    { label: 'Notification', route: '/reminders', icon: 'notifications-outline' },
+    {
+      label: 'Theme',
+      route: '/theme',
+      icon: 'color-palette-outline',
+      subtitle: theme.name,
+    },
+    { label: 'Logs', route: '/sadhana', icon: 'calendar-outline' },
+  ];
+
+  const streakLabel =
+    stats.currentStreak === 1 ? '1 Day' : `${stats.currentStreak} Days`;
+
+  return (
+    <Modal
+      visible={visible}
+      transparent
+      animationType="none"
+      onRequestClose={handleClose}
+    >
+      <View style={styles.root}>
+        <Animated.View
+          style={[
+            styles.backdrop,
+            { backgroundColor: colors.overlay, opacity: backdropAnim },
+          ]}
+        >
+          <Pressable style={styles.backdropPress} onPress={handleClose} />
+        </Animated.View>
+
+        <Animated.View
+          style={[
+            styles.drawer,
+            {
+              width: DRAWER_WIDTH,
+              backgroundColor: colors.background,
+              borderRightColor: colors.border,
+              paddingTop: Math.max(insets.top, SPACING.md) + SPACING.sm,
+              paddingBottom: Math.max(insets.bottom, SPACING.md),
+              transform: [{ translateX: slideAnim }],
+            },
+          ]}
+        >
+          {/* Drawer Header */}
+          <View
+            style={[
+              styles.headerCard,
+              {
+                backgroundColor: colors.surface,
+                borderColor: colors.borderSubtle,
+              },
+            ]}
+          >
+            <View style={styles.headerTopRow}>
+              <View
+                style={[
+                  styles.avatarCircle,
+                  {
+                    backgroundColor: colors.primarySoft,
+                    borderColor: colors.goldSoft,
+                  },
+                ]}
+              >
+                <Text style={[styles.avatarText, { color: colors.primary }]}>
+                  {getInitials(displayName)}
+                </Text>
+              </View>
+
+              <Pressable
+                onPress={handleClose}
+                hitSlop={8}
+                style={[styles.closeBtn, { backgroundColor: colors.surfaceElevated }]}
+                accessibilityRole="button"
+                accessibilityLabel="Close menu"
+              >
+                <Ionicons name="close" size={18} color={colors.textSecondary} />
+              </Pressable>
+            </View>
+
+            <Text style={[styles.displayName, { color: colors.textPrimary }]} numberOfLines={1}>
+              {displayName}
+            </Text>
+
+            <Text style={[styles.syncSubtitle, { color: colors.textSecondary }]} numberOfLines={1}>
+              {user ? user.email ?? 'Cloud Sync Active' : 'Offline · Local Storage'}
+            </Text>
+
+            <View style={styles.badgesRow}>
+              <View
+                style={[
+                  styles.streakPill,
+                  {
+                    backgroundColor: colors.primarySoft,
+                    borderColor: colors.goldSoft,
+                  },
+                ]}
+              >
+                <Ionicons name="flame" size={13} color={colors.primary} />
+                <Text style={[styles.streakText, { color: colors.textPrimary }]}>
+                  {streakLabel}
+                </Text>
+              </View>
+
+              <View
+                style={[
+                  styles.statusBadge,
+                  {
+                    backgroundColor: user ? colors.successSoft : colors.surfaceElevated,
+                    borderColor: colors.border,
+                  },
+                ]}
+              >
+                <Text
+                  style={[
+                    styles.statusText,
+                    { color: user ? colors.success : colors.textMuted },
+                  ]}
+                >
+                  {user ? 'Synced' : 'Local'}
+                </Text>
+              </View>
+            </View>
+          </View>
+
+          {/* 5 Navigation Items */}
+          <View style={styles.navList}>
+            {navItems.map((item) => {
+              const isActive = pathname === item.route;
+              return (
+                <Pressable
+                  key={item.route}
+                  onPress={() => handleNavigate(item.route)}
+                  style={({ pressed }) => [
+                    styles.navItem,
+                    isActive && {
+                      backgroundColor: colors.primarySoft,
+                      borderColor: colors.goldSoft,
+                    },
+                    pressed && !isActive && { backgroundColor: colors.surface },
+                  ]}
+                  accessibilityRole="button"
+                  accessibilityLabel={item.label}
+                >
+                  <View
+                    style={[
+                      styles.navIconBox,
+                      {
+                        backgroundColor: isActive
+                          ? colors.surfaceElevated
+                          : colors.surface,
+                      },
+                    ]}
+                  >
+                    <Ionicons
+                      name={item.icon}
+                      size={18}
+                      color={isActive ? colors.primary : colors.textSecondary}
+                    />
+                  </View>
+
+                  <View style={styles.navTextCol}>
+                    <Text
+                      style={[
+                        styles.navLabel,
+                        { color: isActive ? colors.primary : colors.textPrimary },
+                      ]}
+                    >
+                      {item.label}
+                    </Text>
+                    {item.subtitle ? (
+                      <Text
+                        style={[styles.navSublabel, { color: colors.textMuted }]}
+                        numberOfLines={1}
+                      >
+                        {item.subtitle}
+                      </Text>
+                    ) : null}
+                  </View>
+
+                  <Ionicons
+                    name="chevron-forward"
+                    size={16}
+                    color={isActive ? colors.primary : colors.textMuted}
+                  />
+                </Pressable>
+              );
+            })}
+          </View>
+
+          {/* Drawer Footer */}
+          <View style={[styles.footer, { borderTopColor: colors.borderSubtle }]}>
+            <Text style={[styles.footerBlessing, { color: colors.gold }]}>
+              Hare Krishna Mahamantra
+            </Text>
+            <Text style={[styles.footerVersion, { color: colors.textMuted }]}>
+              Japa Sadhana · v1.0.0
+            </Text>
+          </View>
+        </Animated.View>
+      </View>
+    </Modal>
+  );
+}
+
+const styles = StyleSheet.create({
+  root: {
+    flex: 1,
+    flexDirection: 'row',
+  },
+  backdrop: {
+    ...StyleSheet.absoluteFill,
+  },
+  backdropPress: {
+    flex: 1,
+  },
+  drawer: {
+    height: '100%',
+    borderRightWidth: 1,
+    paddingHorizontal: SPACING.md,
+    justifyContent: 'space-between',
+    gap: SPACING.md,
+  },
+  headerCard: {
+    borderRadius: RADII.md,
+    borderWidth: 1,
+    padding: SPACING.md,
+    gap: 6,
+  },
+  headerTopRow: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'space-between',
+    marginBottom: 4,
+  },
+  avatarCircle: {
+    width: 44,
+    height: 44,
+    borderRadius: RADII.full,
+    borderWidth: 1,
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
+  avatarText: {
+    fontFamily: FONTS.sansBold,
+    fontSize: 15,
+  },
+  closeBtn: {
+    width: 30,
+    height: 30,
+    borderRadius: RADII.full,
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
+  displayName: {
+    fontFamily: FONTS.serifSemiBold,
+    fontSize: 22,
+    lineHeight: 26,
+  },
+  syncSubtitle: {
+    fontFamily: FONTS.sansRegular,
+    fontSize: 12,
+  },
+  badgesRow: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 8,
+    marginTop: 4,
+  },
+  streakPill: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 4,
+    borderWidth: 1,
+    paddingHorizontal: 10,
+    paddingVertical: 4,
+    borderRadius: RADII.full,
+  },
+  streakText: {
+    fontFamily: FONTS.sansSemiBold,
+    fontSize: 12,
+    fontVariant: ['tabular-nums'],
+  },
+  statusBadge: {
+    borderWidth: 1,
+    paddingHorizontal: 9,
+    paddingVertical: 4,
+    borderRadius: RADII.full,
+  },
+  statusText: {
+    fontFamily: FONTS.sansSemiBold,
+    fontSize: 11,
+  },
+  navList: {
+    flex: 1,
+    gap: 6,
+  },
+  navItem: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 12,
+    paddingHorizontal: 12,
+    paddingVertical: 11,
+    borderRadius: RADII.md,
+    borderWidth: 1,
+    borderColor: 'transparent',
+  },
+  navIconBox: {
+    width: 34,
+    height: 34,
+    borderRadius: RADII.sm,
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
+  navTextCol: {
+    flex: 1,
+  },
+  navLabel: {
+    fontFamily: FONTS.sansSemiBold,
+    fontSize: 14,
+  },
+  navSublabel: {
+    fontFamily: FONTS.sansRegular,
+    fontSize: 11,
+    marginTop: 1,
+  },
+  footer: {
+    borderTopWidth: 1,
+    paddingTop: SPACING.sm + 4,
+    alignItems: 'center',
+    gap: 2,
+  },
+  footerBlessing: {
+    fontFamily: FONTS.serifMedium,
+    fontSize: 15,
+  },
+  footerVersion: {
+    fontFamily: FONTS.sansRegular,
+    fontSize: 11,
+  },
+});

@@ -22,11 +22,26 @@ import { SafeAreaProvider } from 'react-native-safe-area-context';
 import { AuthProvider } from '@/hooks/useAuth';
 import { JapaStorageProvider } from '@/hooks/useJapaStorage';
 import { RemindersProvider } from '@/hooks/useReminders';
-import { COLORS } from '@/theme/tokens';
+import { ThemeProvider, useTheme } from '@/theme/ThemeContext';
 import { configureNotificationHandler } from '@/utils/reminders';
 
 SplashScreen.preventAutoHideAsync().catch(() => {});
 configureNotificationHandler();
+
+function RootNavigator() {
+  const { theme, colors } = useTheme();
+  return (
+    <>
+      <StatusBar style={theme.isDark ? 'light' : 'dark'} />
+      <Stack
+        screenOptions={{
+          headerShown: false,
+          contentStyle: { backgroundColor: colors.background },
+        }}
+      />
+    </>
+  );
+}
 
 export default function RootLayout() {
   const [fontsLoaded, fontError] = useFonts({
@@ -75,19 +90,15 @@ export default function RootLayout() {
 
   return (
     <SafeAreaProvider>
-      <JapaStorageProvider>
-        <AuthProvider>
-          <RemindersProvider>
-            <StatusBar style="dark" />
-            <Stack
-              screenOptions={{
-                headerShown: false,
-                contentStyle: { backgroundColor: COLORS.background },
-              }}
-            />
-          </RemindersProvider>
-        </AuthProvider>
-      </JapaStorageProvider>
+      <ThemeProvider>
+        <JapaStorageProvider>
+          <AuthProvider>
+            <RemindersProvider>
+              <RootNavigator />
+            </RemindersProvider>
+          </AuthProvider>
+        </JapaStorageProvider>
+      </ThemeProvider>
     </SafeAreaProvider>
   );
 }

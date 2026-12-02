@@ -2,7 +2,8 @@ import { Ionicons } from '@expo/vector-icons';
 import React from 'react';
 import { Pressable, StyleSheet, Text, View } from 'react-native';
 
-import { COLORS, FONTS, RADII, SPACING } from '@/theme/tokens';
+import { useTheme } from '@/theme/ThemeContext';
+import { FONTS, RADII, SPACING } from '@/theme/tokens';
 
 interface ControlsBarProps {
   canUndo: boolean;
@@ -17,6 +18,8 @@ export function ControlsBar({
   onUndo,
   onResetPress,
 }: ControlsBarProps) {
+  const { colors } = useTheme();
+
   return (
     <View style={styles.container}>
       <Pressable
@@ -24,8 +27,12 @@ export function ControlsBar({
         disabled={!canUndo}
         style={({ pressed }) => [
           styles.button,
+          {
+            backgroundColor:
+              pressed && canUndo ? colors.primarySoft : colors.surface,
+            borderColor: pressed && canUndo ? colors.gold : colors.border,
+          },
           !canUndo && styles.buttonDisabled,
-          pressed && canUndo && styles.buttonPressed,
         ]}
         accessibilityRole="button"
         accessibilityLabel="Undo last bead"
@@ -34,9 +41,14 @@ export function ControlsBar({
         <Ionicons
           name="arrow-undo-outline"
           size={16}
-          color={canUndo ? COLORS.textPrimary : COLORS.textMuted}
+          color={canUndo ? colors.textPrimary : colors.textMuted}
         />
-        <Text style={[styles.buttonText, !canUndo && styles.buttonTextDisabled]}>
+        <Text
+          style={[
+            styles.buttonText,
+            { color: canUndo ? colors.textPrimary : colors.textMuted },
+          ]}
+        >
           -1 Undo
         </Text>
       </Pressable>
@@ -46,8 +58,12 @@ export function ControlsBar({
         disabled={!canReset}
         style={({ pressed }) => [
           styles.button,
+          {
+            backgroundColor:
+              pressed && canReset ? colors.primarySoft : colors.surface,
+            borderColor: pressed && canReset ? colors.gold : colors.border,
+          },
           !canReset && styles.buttonDisabled,
-          pressed && canReset && styles.buttonPressed,
         ]}
         accessibilityRole="button"
         accessibilityLabel="Reset current round"
@@ -56,13 +72,12 @@ export function ControlsBar({
         <Ionicons
           name="refresh-outline"
           size={16}
-          color={canReset ? COLORS.textSecondary : COLORS.textMuted}
+          color={canReset ? colors.textSecondary : colors.textMuted}
         />
         <Text
           style={[
             styles.buttonText,
-            styles.resetText,
-            !canReset && styles.buttonTextDisabled,
+            { color: canReset ? colors.textSecondary : colors.textMuted },
           ]}
         >
           Reset Round
@@ -89,13 +104,7 @@ const styles = StyleSheet.create({
     paddingHorizontal: 18,
     paddingVertical: 11,
     borderRadius: RADII.full,
-    backgroundColor: COLORS.surface,
     borderWidth: 1,
-    borderColor: COLORS.border,
-  },
-  buttonPressed: {
-    backgroundColor: COLORS.primarySoft,
-    borderColor: COLORS.gold,
   },
   buttonDisabled: {
     opacity: 0.48,
@@ -103,12 +112,5 @@ const styles = StyleSheet.create({
   buttonText: {
     fontFamily: FONTS.sansSemiBold,
     fontSize: 14,
-    color: COLORS.textPrimary,
-  },
-  resetText: {
-    color: COLORS.textSecondary,
-  },
-  buttonTextDisabled: {
-    color: COLORS.textMuted,
   },
 });

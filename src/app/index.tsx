@@ -3,6 +3,7 @@ import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import { ActivityIndicator, StyleSheet, View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 
+import { AppDrawer } from '@/components/AppDrawer';
 import { BeadCounter } from '@/components/BeadCounter';
 import { CelebrationBanner } from '@/components/CelebrationBanner';
 import { ControlsBar } from '@/components/ControlsBar';
@@ -14,7 +15,8 @@ import { ShareSanghaModal } from '@/components/ShareSanghaModal';
 import { useAuth } from '@/hooks/useAuth';
 import { useJapaStorage } from '@/hooks/useJapaStorage';
 import { useReminders } from '@/hooks/useReminders';
-import { COLORS, SPACING } from '@/theme/tokens';
+import { useTheme } from '@/theme/ThemeContext';
+import { SPACING } from '@/theme/tokens';
 import { formatDisplayDate } from '@/utils/date';
 import {
   triggerBeadTapHaptic,
@@ -39,6 +41,7 @@ export default function ChantingScreen() {
   } = useJapaStorage();
   const { settings: reminderSettings } = useReminders();
   const { user, profile } = useAuth();
+  const { colors } = useTheme();
 
   const greeting = useMemo(() => {
     if (!user) return 'Hare Krishna';
@@ -56,6 +59,7 @@ export default function ChantingScreen() {
   const [goalModalVisible, setGoalModalVisible] = useState(false);
   const [resetModalVisible, setResetModalVisible] = useState(false);
   const [shareModalVisible, setShareModalVisible] = useState(false);
+  const [drawerVisible, setDrawerVisible] = useState(false);
 
   const celebrationTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
 
@@ -119,14 +123,17 @@ export default function ChantingScreen() {
 
   if (!isLoaded) {
     return (
-      <SafeAreaView style={styles.loadingContainer}>
-        <ActivityIndicator size="large" color={COLORS.primary} />
+      <SafeAreaView style={[styles.loadingContainer, { backgroundColor: colors.background }]}>
+        <ActivityIndicator size="large" color={colors.primary} />
       </SafeAreaView>
     );
   }
 
   return (
-    <SafeAreaView style={styles.safeArea} edges={['top', 'bottom', 'left', 'right']}>
+    <SafeAreaView
+      style={[styles.safeArea, { backgroundColor: colors.background }]}
+      edges={['top', 'bottom', 'left', 'right']}
+    >
       <View style={styles.screen}>
         <CelebrationBanner
           visible={celebrationVisible}
@@ -147,6 +154,10 @@ export default function ChantingScreen() {
             totalPoints={stats.totalPoints}
             remindersEnabled={reminderSettings.masterEnabled}
             isSignedIn={Boolean(user)}
+            onPressMenu={() => {
+              triggerSelectionHaptic();
+              setDrawerVisible(true);
+            }}
             onPressSadhana={() => {
               triggerSelectionHaptic();
               router.push('/sadhana');
@@ -199,6 +210,11 @@ export default function ChantingScreen() {
         visible={shareModalVisible}
         onClose={() => setShareModalVisible(false)}
       />
+
+      <AppDrawer
+        visible={drawerVisible}
+        onClose={() => setDrawerVisible(false)}
+      />
     </SafeAreaView>
   );
 }
@@ -206,13 +222,11 @@ export default function ChantingScreen() {
 const styles = StyleSheet.create({
   loadingContainer: {
     flex: 1,
-    backgroundColor: COLORS.background,
     alignItems: 'center',
     justifyContent: 'center',
   },
   safeArea: {
     flex: 1,
-    backgroundColor: COLORS.background,
   },
   screen: {
     flex: 1,

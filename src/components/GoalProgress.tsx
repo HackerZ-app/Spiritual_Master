@@ -2,7 +2,8 @@ import { Ionicons } from '@expo/vector-icons';
 import React, { useEffect, useState } from 'react';
 import { Animated, Pressable, StyleSheet, Text, View } from 'react-native';
 
-import { COLORS, FONTS, RADII, SPACING } from '@/theme/tokens';
+import { useTheme } from '@/theme/ThemeContext';
+import { FONTS, RADII, SPACING } from '@/theme/tokens';
 
 interface GoalProgressProps {
   completedRounds: number;
@@ -15,6 +16,7 @@ export function GoalProgress({
   dailyGoal,
   onEditGoal,
 }: GoalProgressProps) {
+  const { colors } = useTheme();
   const safeGoal = Math.max(1, dailyGoal);
   const progressRatio = Math.min(1, completedRounds / safeGoal);
   const isGoalReached = completedRounds >= safeGoal;
@@ -35,42 +37,61 @@ export function GoalProgress({
   });
 
   return (
-    <View style={styles.card}>
+    <View
+      style={[
+        styles.card,
+        { backgroundColor: colors.surfaceElevated, borderColor: colors.border },
+      ]}
+    >
       <View style={styles.headerRow}>
         <View style={styles.titleRow}>
-          <Text style={styles.label}>Daily Goal</Text>
+          <Text style={[styles.label, { color: colors.textSecondary }]}>Daily Goal</Text>
           {isGoalReached ? (
-            <View style={styles.completedPill}>
-              <Ionicons name="checkmark-circle" size={12} color={COLORS.success} />
-              <Text style={styles.completedPillText}>Goal Met</Text>
+            <View style={[styles.completedPill, { backgroundColor: colors.successSoft }]}>
+              <Ionicons name="checkmark-circle" size={12} color={colors.success} />
+              <Text style={[styles.completedPillText, { color: colors.success }]}>
+                Goal Met
+              </Text>
             </View>
           ) : null}
         </View>
 
         <View style={styles.rightControls}>
-          <Text style={styles.roundsCount}>
-            <Text style={styles.roundsStrong}>{completedRounds}</Text>
+          <Text style={[styles.roundsCount, { color: colors.textSecondary }]}>
+            <Text style={[styles.roundsStrong, { color: colors.textPrimary }]}>
+              {completedRounds}
+            </Text>
             {` / ${safeGoal} Rounds`}
           </Text>
           <Pressable
             onPress={onEditGoal}
             hitSlop={8}
-            style={({ pressed }) => [styles.editButton, pressed && styles.editButtonPressed]}
+            style={({ pressed }) => [
+              styles.editButton,
+              {
+                backgroundColor: pressed ? colors.primarySoft : colors.surface,
+                borderColor: colors.borderSubtle,
+              },
+            ]}
             accessibilityRole="button"
             accessibilityLabel={`Adjust daily goal, currently ${safeGoal} rounds`}
           >
-            <Ionicons name="options-outline" size={14} color={COLORS.textSecondary} />
+            <Ionicons name="options-outline" size={14} color={colors.textSecondary} />
           </Pressable>
         </View>
       </View>
 
-      <View style={styles.track} accessible accessibilityRole="progressbar">
+      <View
+        style={[styles.track, { backgroundColor: colors.goldSoft }]}
+        accessible
+        accessibilityRole="progressbar"
+      >
         <Animated.View
           style={[
             styles.fill,
             {
               width: progressWidth,
-              backgroundColor: isGoalReached ? COLORS.success : COLORS.primary,
+              backgroundColor: isGoalReached ? colors.success : colors.primary,
             },
           ]}
         />
@@ -82,10 +103,8 @@ export function GoalProgress({
 const styles = StyleSheet.create({
   card: {
     width: '100%',
-    backgroundColor: COLORS.surfaceElevated,
     borderRadius: RADII.md,
     borderWidth: 1,
-    borderColor: COLORS.border,
     paddingVertical: SPACING.sm + 4,
     paddingHorizontal: SPACING.md,
     gap: 10,
@@ -104,13 +123,11 @@ const styles = StyleSheet.create({
   label: {
     fontFamily: FONTS.sansSemiBold,
     fontSize: 13,
-    color: COLORS.textSecondary,
   },
   completedPill: {
     flexDirection: 'row',
     alignItems: 'center',
     gap: 4,
-    backgroundColor: COLORS.successSoft,
     paddingHorizontal: 8,
     paddingVertical: 2,
     borderRadius: RADII.full,
@@ -118,7 +135,6 @@ const styles = StyleSheet.create({
   completedPillText: {
     fontFamily: FONTS.sansSemiBold,
     fontSize: 11,
-    color: COLORS.success,
   },
   rightControls: {
     flexDirection: 'row',
@@ -128,31 +144,23 @@ const styles = StyleSheet.create({
   roundsCount: {
     fontFamily: FONTS.sansMedium,
     fontSize: 14,
-    color: COLORS.textSecondary,
     fontVariant: ['tabular-nums'],
   },
   roundsStrong: {
     fontFamily: FONTS.sansBold,
-    color: COLORS.textPrimary,
   },
   editButton: {
     width: 28,
     height: 28,
     borderRadius: RADII.full,
-    backgroundColor: COLORS.surface,
     borderWidth: 1,
-    borderColor: COLORS.borderSubtle,
     alignItems: 'center',
     justifyContent: 'center',
-  },
-  editButtonPressed: {
-    backgroundColor: COLORS.primarySoft,
   },
   track: {
     width: '100%',
     height: 8,
     borderRadius: RADII.full,
-    backgroundColor: COLORS.goldSoft,
     overflow: 'hidden',
   },
   fill: {

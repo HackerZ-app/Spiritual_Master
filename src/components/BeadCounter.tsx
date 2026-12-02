@@ -9,7 +9,8 @@ import {
 } from 'react-native';
 import Svg, { Circle } from 'react-native-svg';
 
-import { COLORS, FONTS, SPACING } from '@/theme/tokens';
+import { useTheme } from '@/theme/ThemeContext';
+import { FONTS, SPACING } from '@/theme/tokens';
 import { BEADS_PER_ROUND } from '@/types/japa';
 
 interface BeadCounterProps {
@@ -27,6 +28,7 @@ export function BeadCounter({
   onPressBead,
   disabled = false,
 }: BeadCounterProps) {
+  const { colors } = useTheme();
   const { width, height } = useWindowDimensions();
 
   // Scale cleanly across compact and larger phones while staying well-proportioned.
@@ -115,6 +117,7 @@ export function BeadCounter({
               width: innerSize,
               height: innerSize,
               borderRadius: innerSize / 2,
+              borderColor: colors.primaryAccent,
               opacity: rippleOpacity,
               transform: [{ scale: rippleScale }],
             },
@@ -128,7 +131,7 @@ export function BeadCounter({
               cx={dot.cx}
               cy={dot.cy}
               r={dot.isQuarter ? 2.4 : 1.5}
-              fill={dot.isQuarter ? COLORS.gold : COLORS.border}
+              fill={dot.isQuarter ? colors.gold : colors.border}
             />
           ))}
 
@@ -137,7 +140,7 @@ export function BeadCounter({
             cx={center}
             cy={center}
             r={ringRadius}
-            stroke={COLORS.borderSubtle}
+            stroke={colors.borderSubtle}
             strokeWidth={strokeWidth}
             fill="none"
           />
@@ -148,7 +151,7 @@ export function BeadCounter({
               cx={center}
               cy={center}
               r={ringRadius}
-              stroke={COLORS.primary}
+              stroke={colors.primary}
               strokeWidth={strokeWidth}
               strokeDasharray={`${circumference} ${circumference}`}
               strokeDashoffset={strokeDashoffset}
@@ -171,8 +174,12 @@ export function BeadCounter({
                 width: innerSize,
                 height: innerSize,
                 borderRadius: innerSize / 2,
+                backgroundColor: pressed
+                  ? colors.surfacePressed
+                  : colors.surfaceElevated,
+                borderColor: colors.goldSoft,
+                shadowColor: colors.textPrimary,
               },
-              pressed && styles.beadButtonPressed,
             ]}
             accessibilityRole="button"
             accessibilityLabel="Japa bead counter. Tap to count one bead."
@@ -185,12 +192,17 @@ export function BeadCounter({
                   width: innerSize - 18,
                   height: innerSize - 18,
                   borderRadius: (innerSize - 18) / 2,
+                  borderColor: colors.borderSubtle,
                 },
               ]}
             >
-              <Text style={styles.beadCount}>{currentBeads}</Text>
-              <Text style={styles.beadDenominator}>{`/ ${totalBeads}`}</Text>
-              <Text style={styles.tapHint}>Tap bead</Text>
+              <Text style={[styles.beadCount, { color: colors.textPrimary }]}>
+                {currentBeads}
+              </Text>
+              <Text style={[styles.beadDenominator, { color: colors.textSecondary }]}>
+                {`/ ${totalBeads}`}
+              </Text>
+              <Text style={[styles.tapHint, { color: colors.gold }]}>Tap bead</Text>
             </View>
           </Pressable>
         </Animated.View>
@@ -214,26 +226,18 @@ const styles = StyleSheet.create({
   rippleRing: {
     position: 'absolute',
     borderWidth: 2,
-    borderColor: COLORS.primaryAccent,
   },
   beadButton: {
-    backgroundColor: COLORS.surfaceElevated,
     borderWidth: 1.5,
-    borderColor: COLORS.goldSoft,
     alignItems: 'center',
     justifyContent: 'center',
-    shadowColor: COLORS.textPrimary,
     shadowOffset: { width: 0, height: 8 },
     shadowOpacity: 0.08,
     shadowRadius: 18,
     elevation: 6,
   },
-  beadButtonPressed: {
-    backgroundColor: COLORS.surfacePressed,
-  },
   innerHalo: {
     borderWidth: 1,
-    borderColor: COLORS.borderSubtle,
     alignItems: 'center',
     justifyContent: 'center',
     paddingTop: 4,
@@ -242,20 +246,17 @@ const styles = StyleSheet.create({
     fontFamily: FONTS.sansBold,
     fontSize: 58,
     lineHeight: 64,
-    color: COLORS.textPrimary,
     fontVariant: ['tabular-nums'],
   },
   beadDenominator: {
     fontFamily: FONTS.sansMedium,
     fontSize: 16,
-    color: COLORS.textSecondary,
     fontVariant: ['tabular-nums'],
     marginTop: 2,
   },
   tapHint: {
     fontFamily: FONTS.serifMedium,
     fontSize: 15,
-    color: COLORS.gold,
     marginTop: 8,
     letterSpacing: 0.4,
   },
