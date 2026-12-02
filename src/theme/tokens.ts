@@ -45,3 +45,11 @@ export const RADII = {
   lg: 24,
   full: 9999,
 } as const;
+
+export const HEATMAP_COLORS = {
+  0: '#F3ECE0',
+  1: '#FBE0BA',
+  2: '#F2B463',
+  3: '#D97706',
+  4: '#4D7C5B',
+} as const;

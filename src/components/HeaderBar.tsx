@@ -1,15 +1,22 @@
 import { Ionicons } from '@expo/vector-icons';
 import React from 'react';
-import { StyleSheet, Text, View } from 'react-native';
+import { Pressable, StyleSheet, Text, View } from 'react-native';
 
 import { COLORS, FONTS, RADII, SPACING } from '@/theme/tokens';
 
 interface HeaderBarProps {
   dateText: string;
   streakDays?: number;
+  totalPoints?: number;
+  onPressSadhana?: () => void;
 }
 
-export function HeaderBar({ dateText, streakDays = 1 }: HeaderBarProps) {
+export function HeaderBar({
+  dateText,
+  streakDays = 0,
+  totalPoints = 0,
+  onPressSadhana,
+}: HeaderBarProps) {
   const streakLabel = streakDays === 1 ? '1 Day' : `${streakDays} Days`;
 
   return (
@@ -20,13 +27,35 @@ export function HeaderBar({ dateText, streakDays = 1 }: HeaderBarProps) {
           <Text style={styles.dateText}>{dateText}</Text>
         </View>
 
-        <View
-          style={styles.streakBadge}
-          accessibilityLabel={`Current daily streak: ${streakLabel}`}
+        <Pressable
+          onPress={onPressSadhana}
+          disabled={!onPressSadhana}
+          hitSlop={6}
+          style={({ pressed }) => [
+            styles.sadhanaPill,
+            pressed && onPressSadhana && styles.sadhanaPillPressed,
+          ]}
+          accessibilityRole="button"
+          accessibilityLabel={`Open Sadhana Log. Current streak: ${streakLabel}, ${totalPoints} points`}
         >
-          <Ionicons name="flame" size={14} color={COLORS.primary} />
-          <Text style={styles.streakText}>{streakLabel}</Text>
-        </View>
+          <View style={styles.pillSegment}>
+            <Ionicons
+              name="flame"
+              size={14}
+              color={streakDays > 0 ? COLORS.primary : COLORS.textMuted}
+            />
+            <Text style={styles.streakText}>{streakLabel}</Text>
+          </View>
+
+          <View style={styles.pillDivider} />
+
+          <View style={styles.pillSegment}>
+            <Ionicons name="sparkles" size={13} color={COLORS.gold} />
+            <Text style={styles.pointsText}>{totalPoints}</Text>
+          </View>
+
+          <Ionicons name="calendar-outline" size={14} color={COLORS.textSecondary} />
+        </Pressable>
       </View>
 
       <View style={styles.mantraCard}>
@@ -69,21 +98,41 @@ const styles = StyleSheet.create({
     lineHeight: 26,
     color: COLORS.textPrimary,
   },
-  streakBadge: {
+  sadhanaPill: {
     flexDirection: 'row',
     alignItems: 'center',
-    gap: 5,
+    gap: 8,
     backgroundColor: COLORS.primarySoft,
     borderWidth: 1,
     borderColor: COLORS.goldSoft,
-    paddingHorizontal: 12,
+    paddingHorizontal: 11,
     paddingVertical: 6,
     borderRadius: RADII.full,
+  },
+  sadhanaPillPressed: {
+    backgroundColor: COLORS.goldSoft,
+  },
+  pillSegment: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 4,
+  },
+  pillDivider: {
+    width: 1,
+    height: 12,
+    backgroundColor: COLORS.goldSoft,
   },
   streakText: {
     fontFamily: FONTS.sansSemiBold,
     fontSize: 13,
     color: COLORS.textPrimary,
+    fontVariant: ['tabular-nums'],
+  },
+  pointsText: {
+    fontFamily: FONTS.sansSemiBold,
+    fontSize: 13,
+    color: COLORS.textSecondary,
+    fontVariant: ['tabular-nums'],
   },
   mantraCard: {
     backgroundColor: COLORS.surface,

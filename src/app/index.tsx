@@ -1,3 +1,4 @@
+import { router } from 'expo-router';
 import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { ActivityIndicator, StyleSheet, View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
@@ -27,6 +28,7 @@ export default function ChantingScreen() {
     completedRoundsToday,
     dailyGoal,
     lastActiveDate,
+    stats,
     incrementBead,
     undoBead,
     resetCurrentRound,
@@ -116,7 +118,15 @@ export default function ChantingScreen() {
         />
 
         <View style={styles.topSection}>
-          <HeaderBar dateText={displayDate} streakDays={1} />
+          <HeaderBar
+            dateText={displayDate}
+            streakDays={stats.currentStreak}
+            totalPoints={stats.totalPoints}
+            onPressSadhana={() => {
+              triggerSelectionHaptic();
+              router.push('/sadhana');
+            }}
+          />
           <GoalProgress
             completedRounds={completedRoundsToday}
             dailyGoal={dailyGoal}

@@ -153,8 +153,7 @@ export function BeadCounter({
               strokeDasharray={`${circumference} ${circumference}`}
               strokeDashoffset={strokeDashoffset}
               strokeLinecap="round"
-              rotation={-90}
-              origin={`${center}, ${center}`}
+              transform={`rotate(-90 ${center} ${center})`}
               fill="none"
             />
           ) : null}

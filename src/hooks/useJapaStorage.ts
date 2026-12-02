@@ -1,19 +1,31 @@
 import AsyncStorage from '@react-native-async-storage/async-storage';
-import { useCallback, useEffect, useRef, useState } from 'react';
+import React, {
+  createContext,
+  useCallback,
+  useContext,
+  useEffect,
+  useMemo,
+  useRef,
+  useState,
+} from 'react';
 import { AppState } from 'react-native';
 
 import {
   BEADS_PER_ROUND,
   BeadTapResult,
   DEFAULT_DAILY_GOAL,
-  DailyHistoryEntry,
+  DailyRecord,
   JapaPersistedState,
   MAX_DAILY_GOAL,
   MIN_DAILY_GOAL,
+  SadhanaStats,
 } from '@/types/japa';
-import { getLocalDateKey } from '@/utils/date';
+import { addDaysToDateKey, getLocalDateKey } from '@/utils/date';
+import { buildDailyRecord, calculateSadhanaStats } from '@/utils/sadhana';
 
-const STORAGE_KEY = '@japa/progress_v1';
+const STORAGE_KEY_V2 = '@japa/progress_v2';
+const LEGACY_STORAGE_KEY_V1 = '@japa/progress_v1';
+const ISO_DATE_RE = /^\d{4}-\d{2}-\d{2}$/;
 
 function createInitialState(todayKey: string = getLocalDateKey()): JapaPersistedState {
   return {
@@ -21,7 +33,7 @@ function createInitialState(todayKey: string = getLocalDateKey()): JapaPersisted
     completedRoundsToday: 0,
     dailyGoal: DEFAULT_DAILY_GOAL,
     lastActiveDate: todayKey,
-    history: {},
+    dailyRecords: {},
   };
 }
 
@@ -30,30 +42,41 @@ function clampGoal(goal: number): number {
   return Math.min(MAX_DAILY_GOAL, Math.max(MIN_DAILY_GOAL, Math.round(goal)));
 }
 
-function sanitizeHistory(rawHistory: unknown): Record<string, DailyHistoryEntry> {
-  if (!rawHistory || typeof rawHistory !== 'object') {
+function sanitizeDailyRecords(
+  rawRecords: unknown,
+  fallbackGoal: number
+): Record<string, DailyRecord> {
+  if (!rawRecords || typeof rawRecords !== 'object') {
     return {};
   }
 
-  const sanitized: Record<string, DailyHistoryEntry> = {};
-  for (const [key, value] of Object.entries(rawHistory as Record<string, unknown>)) {
+  const sanitized: Record<string, DailyRecord> = {};
+  for (const [key, value] of Object.entries(rawRecords as Record<string, unknown>)) {
     if (!value || typeof value !== 'object') continue;
-    const entry = value as Partial<DailyHistoryEntry>;
-    const completedRounds =
-      typeof entry.completedRounds === 'number' && Number.isFinite(entry.completedRounds)
-        ? Math.max(0, Math.floor(entry.completedRounds))
-        : 0;
-    const partialBeads =
-      typeof entry.partialBeads === 'number' && Number.isFinite(entry.partialBeads)
-        ? Math.min(BEADS_PER_ROUND - 1, Math.max(0, Math.floor(entry.partialBeads)))
-        : 0;
+    const entry = value as Record<string, unknown>;
+    const dateKey =
+      typeof entry.date === 'string' && ISO_DATE_RE.test(entry.date) ? entry.date : key;
+    if (!ISO_DATE_RE.test(dateKey)) continue;
 
-    sanitized[key] = {
-      date: typeof entry.date === 'string' ? entry.date : key,
-      completedRounds,
-      partialBeads,
-    };
+    // Support both Phase 2 (`roundsCompleted`) and legacy Phase 1 (`completedRounds`)
+    const rawRounds =
+      typeof entry.roundsCompleted === 'number'
+        ? entry.roundsCompleted
+        : typeof entry.completedRounds === 'number'
+          ? entry.completedRounds
+          : 0;
+
+    const roundsCompleted = Number.isFinite(rawRounds)
+      ? Math.max(0, Math.floor(rawRounds))
+      : 0;
+    const recordGoal =
+      typeof entry.dailyGoal === 'number' ? clampGoal(entry.dailyGoal) : fallbackGoal;
+
+    if (roundsCompleted > 0 || typeof entry.roundsCompleted === 'number') {
+      sanitized[dateKey] = buildDailyRecord(dateKey, roundsCompleted, recordGoal);
+    }
   }
+
   return sanitized;
 }
 
@@ -63,34 +86,46 @@ function sanitizeState(raw: unknown): JapaPersistedState {
     return createInitialState(todayKey);
   }
 
-  const parsed = raw as Partial<JapaPersistedState>;
+  const parsed = raw as Record<string, unknown>;
   const currentBeads =
     typeof parsed.currentBeads === 'number' && Number.isFinite(parsed.currentBeads)
       ? Math.min(BEADS_PER_ROUND - 1, Math.max(0, Math.floor(parsed.currentBeads)))
       : 0;
   const completedRoundsToday =
-    typeof parsed.completedRoundsToday === 'number' && Number.isFinite(parsed.completedRoundsToday)
+    typeof parsed.completedRoundsToday === 'number' &&
+    Number.isFinite(parsed.completedRoundsToday)
       ? Math.max(0, Math.floor(parsed.completedRoundsToday))
       : 0;
   const dailyGoal =
     typeof parsed.dailyGoal === 'number' ? clampGoal(parsed.dailyGoal) : DEFAULT_DAILY_GOAL;
   const lastActiveDate =
-    typeof parsed.lastActiveDate === 'string' && /^\d{4}-\d{2}-\d{2}$/.test(parsed.lastActiveDate)
+    typeof parsed.lastActiveDate === 'string' && ISO_DATE_RE.test(parsed.lastActiveDate)
       ? parsed.lastActiveDate
       : todayKey;
+
+  const rawRecords = parsed.dailyRecords ?? parsed.history;
+  const dailyRecords = sanitizeDailyRecords(rawRecords, dailyGoal);
+
+  if (completedRoundsToday > 0 && !dailyRecords[lastActiveDate]) {
+    dailyRecords[lastActiveDate] = buildDailyRecord(
+      lastActiveDate,
+      completedRoundsToday,
+      dailyGoal
+    );
+  }
 
   return {
     currentBeads,
     completedRoundsToday,
     dailyGoal,
     lastActiveDate,
-    history: sanitizeHistory(parsed.history),
+    dailyRecords,
   };
 }
 
 /**
- * If the stored date is earlier than today, archive that day's totals into history
- * and reset today's round/bead counters to 0.
+ * If the stored date is earlier than today, ensure that day's record is archived
+ * in dailyRecords and reset today's round/bead counters to 0.
  */
 function rolloverIfNeeded(
   prev: JapaPersistedState,
@@ -100,23 +135,25 @@ function rolloverIfNeeded(
     return { nextState: prev, rolledOver: false };
   }
 
-  const nextHistory: Record<string, DailyHistoryEntry> = {
-    ...prev.history,
-    [prev.lastActiveDate]: {
-      date: prev.lastActiveDate,
-      completedRounds: prev.completedRoundsToday,
-      partialBeads: prev.currentBeads,
-    },
-  };
+  const nextRecords: Record<string, DailyRecord> = { ...prev.dailyRecords };
+  if (prev.completedRoundsToday > 0 || nextRecords[prev.lastActiveDate]) {
+    nextRecords[prev.lastActiveDate] = buildDailyRecord(
+      prev.lastActiveDate,
+      prev.completedRoundsToday,
+      prev.dailyGoal
+    );
+  }
+
+  const existingToday = nextRecords[todayKey];
 
   return {
     rolledOver: true,
     nextState: {
       ...prev,
       currentBeads: 0,
-      completedRoundsToday: 0,
+      completedRoundsToday: existingToday ? existingToday.roundsCompleted : 0,
       lastActiveDate: todayKey,
-      history: nextHistory,
+      dailyRecords: nextRecords,
     },
   };
 }
@@ -127,14 +164,57 @@ export interface UseJapaStorageReturn {
   completedRoundsToday: number;
   dailyGoal: number;
   lastActiveDate: string;
-  history: Record<string, DailyHistoryEntry>;
+  dailyRecords: Record<string, DailyRecord>;
+  todayRecord: DailyRecord;
+  stats: SadhanaStats;
   incrementBead: () => BeadTapResult;
   undoBead: () => boolean;
   resetCurrentRound: () => void;
   setDailyGoal: (goal: number) => void;
+  seedSampleHistory: () => void;
 }
 
-export function useJapaStorage(): UseJapaStorageReturn {
+const JapaStorageContext = createContext<UseJapaStorageReturn | null>(null);
+
+function generateSampleHistory(
+  todayKey: string,
+  goal: number,
+  existingTodayRecord?: DailyRecord
+): Record<string, DailyRecord> {
+  // Deterministic 10-week pattern showcasing all heatmap levels and a 5-day active streak ending yesterday
+  const samplePattern = [
+    0, 2, 4, 4, 1, 0, 3,
+    4, 4, 6, 2, 0, 4, 5,
+    1, 3, 4, 4, 4, 2, 0,
+    4, 5, 4, 0, 2, 4, 4,
+    3, 4, 6, 4, 1, 0, 4,
+    0, 2, 4, 4, 5, 4, 2,
+    4, 4, 0, 3, 4, 6, 4,
+    2, 4, 4, 5, 0, 1, 4,
+    4, 3, 0, 4, 4, 5, 6,
+    0, 2, 4, 4, 5, 4, 6,
+  ];
+
+  const records: Record<string, DailyRecord> = {};
+  const totalDays = samplePattern.length;
+
+  for (let idx = 0; idx < totalDays; idx++) {
+    const daysAgo = totalDays - idx; // ends at yesterday (1 day ago)
+    const dateKey = addDaysToDateKey(todayKey, -daysAgo);
+    const rounds = samplePattern[idx];
+    if (rounds > 0) {
+      records[dateKey] = buildDailyRecord(dateKey, rounds, goal);
+    }
+  }
+
+  if (existingTodayRecord && existingTodayRecord.roundsCompleted > 0) {
+    records[todayKey] = existingTodayRecord;
+  }
+
+  return records;
+}
+
+function useJapaStorageInternal(): UseJapaStorageReturn {
   const [state, setState] = useState<JapaPersistedState>(() => createInitialState());
   const [isLoaded, setIsLoaded] = useState(false);
 
@@ -144,7 +224,7 @@ export function useJapaStorage(): UseJapaStorageReturn {
   const enqueuePersist = useCallback((nextState: JapaPersistedState) => {
     const serialized = JSON.stringify(nextState);
     persistChainRef.current = persistChainRef.current
-      .then(() => AsyncStorage.setItem(STORAGE_KEY, serialized))
+      .then(() => AsyncStorage.setItem(STORAGE_KEY_V2, serialized))
       .catch((error) => {
         console.warn('Failed to persist Japa progress:', error);
       });
@@ -159,13 +239,15 @@ export function useJapaStorage(): UseJapaStorageReturn {
     [enqueuePersist]
   );
 
-  // Initial hydration from AsyncStorage + date rollover check
+  // Initial hydration from AsyncStorage (with v1 -> v2 migration) + date rollover check
   useEffect(() => {
     let isMounted = true;
 
     async function hydrate() {
       try {
-        const storedJson = await AsyncStorage.getItem(STORAGE_KEY);
+        const storedV2 = await AsyncStorage.getItem(STORAGE_KEY_V2);
+        const storedJson = storedV2 ?? (await AsyncStorage.getItem(LEGACY_STORAGE_KEY_V1));
+        const migratedFromV1 = !storedV2 && Boolean(storedJson);
         const todayKey = getLocalDateKey();
 
         if (!storedJson) {
@@ -184,7 +266,7 @@ export function useJapaStorage(): UseJapaStorageReturn {
         if (isMounted) {
           stateRef.current = nextState;
           setState(nextState);
-          if (rolledOver) {
+          if (rolledOver || migratedFromV1) {
             enqueuePersist(nextState);
           }
         }
@@ -230,17 +312,30 @@ export function useJapaStorage(): UseJapaStorageReturn {
   const incrementBead = useCallback((): BeadTapResult => {
     const todayKey = getLocalDateKey();
     const { nextState: base } = rolloverIfNeeded(stateRef.current, todayKey);
+    const prevRecord =
+      base.dailyRecords[todayKey] ??
+      buildDailyRecord(todayKey, base.completedRoundsToday, base.dailyGoal);
 
     const nextBeadCount = base.currentBeads + 1;
     if (nextBeadCount >= BEADS_PER_ROUND) {
       const nextRounds = base.completedRoundsToday + 1;
+      const nextRecord = buildDailyRecord(todayKey, nextRounds, base.dailyGoal);
       const updated: JapaPersistedState = {
         ...base,
         currentBeads: 0,
         completedRoundsToday: nextRounds,
+        dailyRecords: {
+          ...base.dailyRecords,
+          [todayKey]: nextRecord,
+        },
       };
       commitState(updated);
-      return { roundCompleted: true, completedRoundsToday: nextRounds };
+      return {
+        roundCompleted: true,
+        completedRoundsToday: nextRounds,
+        pointsEarnedToday: nextRecord.pointsEarned,
+        goalJustMet: !prevRecord.goalMet && nextRecord.goalMet,
+      };
     }
 
     const updated: JapaPersistedState = {
@@ -248,7 +343,12 @@ export function useJapaStorage(): UseJapaStorageReturn {
       currentBeads: nextBeadCount,
     };
     commitState(updated);
-    return { roundCompleted: false, completedRoundsToday: base.completedRoundsToday };
+    return {
+      roundCompleted: false,
+      completedRoundsToday: base.completedRoundsToday,
+      pointsEarnedToday: prevRecord.pointsEarned,
+      goalJustMet: false,
+    };
   }, [commitState]);
 
   const undoBead = useCallback((): boolean => {
@@ -283,12 +383,50 @@ export function useJapaStorage(): UseJapaStorageReturn {
     (goal: number) => {
       const todayKey = getLocalDateKey();
       const { nextState: base } = rolloverIfNeeded(stateRef.current, todayKey);
+      const clampedGoal = clampGoal(goal);
+      const nextRecords = { ...base.dailyRecords };
+
+      if (base.completedRoundsToday > 0 || nextRecords[todayKey]) {
+        nextRecords[todayKey] = buildDailyRecord(
+          todayKey,
+          base.completedRoundsToday,
+          clampedGoal
+        );
+      }
+
       commitState({
         ...base,
-        dailyGoal: clampGoal(goal),
+        dailyGoal: clampedGoal,
+        dailyRecords: nextRecords,
       });
     },
     [commitState]
+  );
+
+  const seedSampleHistory = useCallback(() => {
+    const todayKey = getLocalDateKey();
+    const { nextState: base } = rolloverIfNeeded(stateRef.current, todayKey);
+    const seededRecords = generateSampleHistory(
+      todayKey,
+      base.dailyGoal,
+      base.dailyRecords[todayKey]
+    );
+    commitState({
+      ...base,
+      dailyRecords: seededRecords,
+    });
+  }, [commitState]);
+
+  const todayRecord = useMemo(
+    () =>
+      state.dailyRecords[state.lastActiveDate] ??
+      buildDailyRecord(state.lastActiveDate, state.completedRoundsToday, state.dailyGoal),
+    [state.completedRoundsToday, state.dailyGoal, state.dailyRecords, state.lastActiveDate]
+  );
+
+  const stats = useMemo(
+    () => calculateSadhanaStats(state.dailyRecords, state.lastActiveDate),
+    [state.dailyRecords, state.lastActiveDate]
   );
 
   return {
@@ -297,10 +435,26 @@ export function useJapaStorage(): UseJapaStorageReturn {
     completedRoundsToday: state.completedRoundsToday,
     dailyGoal: state.dailyGoal,
     lastActiveDate: state.lastActiveDate,
-    history: state.history,
+    dailyRecords: state.dailyRecords,
+    todayRecord,
+    stats,
     incrementBead,
     undoBead,
     resetCurrentRound,
     setDailyGoal,
+    seedSampleHistory,
   };
+}
+
+export function JapaStorageProvider({ children }: { children: React.ReactNode }) {
+  const value = useJapaStorageInternal();
+  return React.createElement(JapaStorageContext.Provider, { value }, children);
+}
+
+export function useJapaStorage(): UseJapaStorageReturn {
+  const ctx = useContext(JapaStorageContext);
+  if (!ctx) {
+    throw new Error('useJapaStorage must be used within a JapaStorageProvider');
+  }
+  return ctx;
 }
