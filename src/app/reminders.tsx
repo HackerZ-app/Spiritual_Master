@@ -14,6 +14,7 @@ import {
 } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 
+import { CompletionVoiceSelector } from '@/components/CompletionVoiceSelector';
 import { CustomReminderModal } from '@/components/CustomReminderModal';
 import { ReminderTimeModal } from '@/components/ReminderTimeModal';
 import { useJapaStorage } from '@/hooks/useJapaStorage';
@@ -238,6 +239,9 @@ export default function RemindersScreen() {
               accessibilityLabel="Toggle all smart chanting reminders"
             />
           </View>
+
+          {/* Round Completion Voice Selector */}
+          <CompletionVoiceSelector />
 
           {/* Smart Context Banner */}
           <View

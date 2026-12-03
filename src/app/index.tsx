@@ -24,7 +24,7 @@ import {
   triggerRoundCompleteHaptic,
   triggerSelectionHaptic,
 } from '@/utils/haptics';
-import { speakHariBolCelebration } from '@/utils/speech';
+import { speakRoundCompletion } from '@/utils/speech';
 
 const CELEBRATION_DURATION_MS = 3200;
 
@@ -42,7 +42,7 @@ export default function ChantingScreen() {
     setDailyGoal,
   } = useJapaStorage();
   const { user, profile } = useAuth();
-  const { isVoiceMutedRef } = useVoiceSettings();
+  const { isVoiceMutedRef, completionVoice, completionVoiceRef } = useVoiceSettings();
   const { colors } = useTheme();
 
   const greeting = useMemo(() => {
@@ -106,12 +106,12 @@ export default function ChantingScreen() {
       triggerRoundCompleteHaptic();
       showCelebration(result.completedRoundsToday);
       if (!isVoiceMutedRef.current) {
-        speakHariBolCelebration().catch(() => {});
+        speakRoundCompletion(completionVoiceRef.current).catch(() => {});
       }
     } else {
       triggerBeadTapHaptic();
     }
-  }, [incrementBead, isVoiceMutedRef, showCelebration]);
+  }, [completionVoiceRef, incrementBead, isVoiceMutedRef, showCelebration]);
 
   const handleUndo = useCallback(() => {
     const didUndo = undoBead();
@@ -146,6 +146,7 @@ export default function ChantingScreen() {
         <CelebrationBanner
           visible={celebrationVisible}
           completedRounds={celebrationRounds}
+          completionVoice={completionVoice}
           onDismiss={dismissCelebration}
           onShare={() => {
             dismissCelebration();

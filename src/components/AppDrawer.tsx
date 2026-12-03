@@ -13,6 +13,7 @@ import {
 } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
+import { CompletionVoiceSelector } from '@/components/CompletionVoiceSelector';
 import { DevoteeAvatar } from '@/components/DevoteeAvatar';
 import { useAuth } from '@/hooks/useAuth';
 import { useJapaStorage } from '@/hooks/useJapaStorage';
@@ -50,7 +51,7 @@ export function AppDrawer({ visible, onClose }: AppDrawerProps) {
   const { colors, theme } = useTheme();
   const { user, profile } = useAuth();
   const { stats } = useJapaStorage();
-  const { isVoiceMuted, toggleVoiceMuted } = useVoiceSettings();
+  const { isVoiceMuted, toggleVoiceMuted, completionVoice } = useVoiceSettings();
 
   const [slideAnim] = React.useState(() => new Animated.Value(-DRAWER_WIDTH));
   const [backdropAnim] = React.useState(() => new Animated.Value(0));
@@ -408,7 +409,11 @@ export function AppDrawer({ visible, onClose }: AppDrawerProps) {
                 Voice Cues
               </Text>
               <Text style={[styles.navSublabel, { color: colors.textMuted }]}>
-                {isVoiceMuted ? 'Muted (quiet mode)' : '“Hare Krishna” & “Hari Bol”'}
+                {isVoiceMuted
+                  ? 'Muted (quiet mode)'
+                  : completionVoice === 'gauranga'
+                    ? '“Hare Krishna” & “Gauranga”'
+                    : '“Hare Krishna” & “Hari Bol”'}
               </Text>
             </View>
 
@@ -433,6 +438,8 @@ export function AppDrawer({ visible, onClose }: AppDrawerProps) {
               </Text>
             </View>
           </Pressable>
+
+          <CompletionVoiceSelector compact />
 
           {/* Drawer Footer */}
           <View style={[styles.footer, { borderTopColor: colors.borderSubtle }]}>

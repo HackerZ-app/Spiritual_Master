@@ -2,13 +2,16 @@ import { Ionicons } from '@expo/vector-icons';
 import React, { useEffect, useState } from 'react';
 import { Animated, Platform, Pressable, StyleSheet, Text, View } from 'react-native';
 
-import { COLORS, FONTS, RADII, SPACING } from '@/theme/tokens';
+import { useTheme } from '@/theme/ThemeContext';
+import { FONTS, RADII, SPACING } from '@/theme/tokens';
+import { CompletionVoice } from '@/utils/speech';
 
 const USE_NATIVE_DRIVER = Platform.OS !== 'web';
 
 interface CelebrationBannerProps {
   visible: boolean;
   completedRounds: number;
+  completionVoice?: CompletionVoice;
   onDismiss: () => void;
   onShare?: () => void;
 }
@@ -16,9 +19,11 @@ interface CelebrationBannerProps {
 export function CelebrationBanner({
   visible,
   completedRounds,
+  completionVoice = 'haribol',
   onDismiss,
   onShare,
 }: CelebrationBannerProps) {
+  const { colors } = useTheme();
   const [opacity] = useState(() => new Animated.Value(0));
   const [translateY] = useState(() => new Animated.Value(-10));
 
@@ -57,10 +62,11 @@ export function CelebrationBanner({
     return null;
   }
 
+  const greetingPrefix = completionVoice === 'gauranga' ? 'Gauranga!' : 'Haribol!';
   const message =
     completedRounds === 1
-      ? 'Haribol! 1 Round Completed'
-      : `Haribol! ${completedRounds} Rounds Completed`;
+      ? `${greetingPrefix} 1 Round Completed`
+      : `${greetingPrefix} ${completedRounds} Rounds Completed`;
 
   return (
     <Animated.View
@@ -75,23 +81,36 @@ export function CelebrationBanner({
     >
       <Pressable
         onPress={onDismiss}
-        style={styles.banner}
+        style={[
+          styles.banner,
+          {
+            backgroundColor: colors.surfaceCard,
+            borderColor: colors.gold,
+            shadowColor: colors.cardShadowColor ?? colors.textPrimary,
+          },
+        ]}
         accessibilityRole="alert"
         accessibilityLabel={message}
       >
-        <View style={styles.iconCircle}>
-          <Ionicons name="sparkles" size={16} color={COLORS.primary} />
+        <View style={[styles.iconCircle, { backgroundColor: colors.primarySoft }]}>
+          <Ionicons name="sparkles" size={16} color={colors.primary} />
         </View>
-        <Text style={styles.text}>{message}</Text>
+        <Text style={[styles.text, { color: colors.textPrimary }]}>{message}</Text>
         {onShare ? (
           <Pressable
             onPress={onShare}
             hitSlop={6}
-            style={styles.sharePill}
+            style={[
+              styles.sharePill,
+              {
+                backgroundColor: colors.primarySoft,
+                borderColor: colors.goldSoft,
+              },
+            ]}
             accessibilityRole="button"
             accessibilityLabel="Share progress with Sangha"
           >
-            <Text style={styles.sharePillText}>Share</Text>
+            <Text style={[styles.sharePillText, { color: colors.primary }]}>Share</Text>
           </Pressable>
         ) : null}
       </Pressable>
@@ -112,15 +131,12 @@ const styles = StyleSheet.create({
     flexDirection: 'row',
     alignItems: 'center',
     gap: 10,
-    backgroundColor: COLORS.surfaceElevated,
     borderWidth: 1.5,
-    borderColor: COLORS.gold,
     borderRadius: RADII.full,
     paddingVertical: 10,
     paddingHorizontal: 18,
-    shadowColor: COLORS.textPrimary,
     shadowOffset: { width: 0, height: 6 },
-    shadowOpacity: 0.12,
+    shadowOpacity: 0.14,
     shadowRadius: 14,
     elevation: 8,
   },
@@ -128,20 +144,16 @@ const styles = StyleSheet.create({
     width: 26,
     height: 26,
     borderRadius: RADII.full,
-    backgroundColor: COLORS.primarySoft,
     alignItems: 'center',
     justifyContent: 'center',
   },
   text: {
     fontFamily: FONTS.serifSemiBold,
     fontSize: 17,
-    color: COLORS.textPrimary,
   },
   sharePill: {
     marginLeft: 4,
-    backgroundColor: COLORS.primarySoft,
     borderWidth: 1,
-    borderColor: COLORS.goldSoft,
     paddingHorizontal: 10,
     paddingVertical: 4,
     borderRadius: RADII.full,
@@ -149,6 +161,5 @@ const styles = StyleSheet.create({
   sharePillText: {
     fontFamily: FONTS.sansSemiBold,
     fontSize: 12,
-    color: COLORS.primary,
   },
 });
