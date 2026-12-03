@@ -14,6 +14,7 @@ import {
 } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 
+import { AVATAR_PRESETS, DevoteeAvatar } from '@/components/DevoteeAvatar';
 import { useAuth } from '@/hooks/useAuth';
 import { useJapaStorage } from '@/hooks/useJapaStorage';
 import { COLORS, FONTS, RADII, SPACING } from '@/theme/tokens';
@@ -32,6 +33,7 @@ export default function AccountScreen() {
     signOut,
     continueOffline,
     syncNow,
+    updateAvatarSeed,
   } = useAuth();
   const { stats } = useJapaStorage();
 
@@ -41,6 +43,16 @@ export default function AccountScreen() {
   const [password, setPassword] = useState('');
   const [submitting, setSubmitting] = useState(false);
   const [feedback, setFeedback] = useState<{ ok: boolean; text: string } | null>(null);
+  const [avatarFeedback, setAvatarFeedback] = useState<string | null>(null);
+
+  const handleSelectAvatar = async (presetId: string) => {
+    triggerSelectionHaptic();
+    setAvatarFeedback(null);
+    const res = await updateAvatarSeed(presetId);
+    if (!res.ok) {
+      setAvatarFeedback(res.error ?? 'Could not save avatar.');
+    }
+  };
 
   const handleSubmit = async () => {
     if (submitting) return;
@@ -139,8 +151,17 @@ export default function AccountScreen() {
             {user ? (
               <>
                 <View style={styles.profileCard}>
-                  <View style={styles.avatarLarge}>
-                    <Ionicons name="person" size={28} color={COLORS.primary} />
+                  <View style={styles.avatarHeroWrap}>
+                    <DevoteeAvatar
+                      avatarSeed={profile?.avatar_seed}
+                      displayName={
+                        profile?.display_name ??
+                        (user.user_metadata?.display_name as string | undefined) ??
+                        user.email ??
+                        'Sadhaka'
+                      }
+                      size={72}
+                    />
                   </View>
                   <Text style={styles.profileName}>
                     {profile?.display_name ??
@@ -148,6 +169,54 @@ export default function AccountScreen() {
                       'Sadhaka'}
                   </Text>
                   <Text style={styles.profileEmail}>{user.email}</Text>
+
+                  <View style={styles.avatarSelectorBlock}>
+                    <Text style={styles.avatarSelectorTitle}>Choose Your Avatar</Text>
+                    <ScrollView
+                      horizontal
+                      showsHorizontalScrollIndicator={false}
+                      contentContainerStyle={styles.avatarGridRow}
+                    >
+                      {AVATAR_PRESETS.map((preset) => {
+                        const isSelected = profile?.avatar_seed === preset.id;
+                        return (
+                          <Pressable
+                            key={preset.id}
+                            onPress={() => handleSelectAvatar(preset.id)}
+                            style={({ pressed }) => [
+                              styles.avatarOption,
+                              isSelected && styles.avatarOptionSelected,
+                              pressed && styles.avatarOptionPressed,
+                            ]}
+                            accessibilityRole="button"
+                            accessibilityState={{ selected: isSelected }}
+                            accessibilityLabel={`Select ${preset.label} avatar`}
+                          >
+                            <View style={styles.avatarOptionRingWrap}>
+                              <DevoteeAvatar avatarSeed={preset.id} size={46} />
+                              {isSelected ? (
+                                <View style={styles.avatarCheckBadge}>
+                                  <Ionicons name="checkmark" size={10} color="#FFFFFF" />
+                                </View>
+                              ) : null}
+                            </View>
+                            <Text
+                              style={[
+                                styles.avatarOptionLabel,
+                                isSelected && styles.avatarOptionLabelSelected,
+                              ]}
+                              numberOfLines={1}
+                            >
+                              {preset.label}
+                            </Text>
+                          </Pressable>
+                        );
+                      })}
+                    </ScrollView>
+                    {avatarFeedback ? (
+                      <Text style={styles.avatarErrorText}>{avatarFeedback}</Text>
+                    ) : null}
+                  </View>
 
                   <View style={styles.profileStatsRow}>
                     <View style={styles.profileStat}>
@@ -428,16 +497,79 @@ const styles = StyleSheet.create({
     alignItems: 'center',
     gap: 6,
   },
-  avatarLarge: {
-    width: 60,
-    height: 60,
-    borderRadius: RADII.full,
-    backgroundColor: COLORS.primarySoft,
+  avatarHeroWrap: {
+    marginBottom: 4,
+  },
+  avatarSelectorBlock: {
+    width: '100%',
+    marginTop: SPACING.md,
+    paddingTop: SPACING.md,
+    borderTopWidth: 1,
+    borderTopColor: COLORS.borderSubtle,
+    gap: SPACING.sm,
+  },
+  avatarSelectorTitle: {
+    fontFamily: FONTS.sansSemiBold,
+    fontSize: 12,
+    letterSpacing: 0.4,
+    color: COLORS.textSecondary,
+    textAlign: 'center',
+  },
+  avatarGridRow: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 10,
+    paddingHorizontal: 2,
+    paddingVertical: 2,
+  },
+  avatarOption: {
+    alignItems: 'center',
+    gap: 5,
+    paddingHorizontal: 8,
+    paddingVertical: 8,
+    borderRadius: RADII.md,
     borderWidth: 1,
-    borderColor: COLORS.goldSoft,
+    borderColor: 'transparent',
+    backgroundColor: COLORS.surface,
+    minWidth: 66,
+  },
+  avatarOptionSelected: {
+    backgroundColor: COLORS.primarySoft,
+    borderColor: COLORS.primary,
+  },
+  avatarOptionPressed: {
+    opacity: 0.85,
+  },
+  avatarOptionRingWrap: {
+    position: 'relative',
+  },
+  avatarCheckBadge: {
+    position: 'absolute',
+    right: -2,
+    bottom: -2,
+    width: 16,
+    height: 16,
+    borderRadius: RADII.full,
+    backgroundColor: COLORS.primary,
+    borderWidth: 1.5,
+    borderColor: COLORS.surfaceElevated,
     alignItems: 'center',
     justifyContent: 'center',
-    marginBottom: 4,
+  },
+  avatarOptionLabel: {
+    fontFamily: FONTS.sansMedium,
+    fontSize: 11,
+    color: COLORS.textSecondary,
+  },
+  avatarOptionLabelSelected: {
+    fontFamily: FONTS.sansSemiBold,
+    color: COLORS.primary,
+  },
+  avatarErrorText: {
+    fontFamily: FONTS.sansMedium,
+    fontSize: 12,
+    color: COLORS.danger,
+    textAlign: 'center',
   },
   profileName: {
     fontFamily: FONTS.serifSemiBold,

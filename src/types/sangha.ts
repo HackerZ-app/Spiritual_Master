@@ -26,6 +26,7 @@ export interface SanghaPost {
   haribol_count: number;
   created_at: string;
   display_name: string;
+  avatar_seed?: string;
   has_encouraged: boolean;
 }
 

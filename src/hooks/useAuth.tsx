@@ -18,6 +18,7 @@ import {
   mergeAndSyncDailyRecords,
   pushDailyRecordAndStats,
   updateSadhanaVisibility,
+  updateUserAvatarSeed,
 } from '@/utils/cloudSync';
 import { isSupabaseConfigured, supabase } from '@/utils/supabase';
 
@@ -43,6 +44,7 @@ export interface UseAuthReturn {
   syncNow: () => Promise<void>;
   resetCloudData: () => Promise<{ ok: boolean; error?: string }>;
   syncSadhanaVisibility: (isPublic: boolean) => Promise<void>;
+  updateAvatarSeed: (avatarSeed: string) => Promise<{ ok: boolean; error?: string }>;
 }
 
 const AuthContext = createContext<UseAuthReturn | null>(null);
@@ -67,11 +69,16 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
   const syncedUserRef = useRef<string | null>(null);
   const dailyRecordsRef = useRef(dailyRecords);
   const lastActiveDateRef = useRef(lastActiveDate);
+  const profileRef = useRef<UserProfile | null>(profile);
 
   useEffect(() => {
     dailyRecordsRef.current = dailyRecords;
     lastActiveDateRef.current = lastActiveDate;
   }, [dailyRecords, lastActiveDate]);
+
+  useEffect(() => {
+    profileRef.current = profile;
+  }, [profile]);
 
   const runFullSync = useCallback(
     async (userId: string) => {
@@ -289,6 +296,27 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
     [session?.user?.id]
   );
 
+  const updateAvatarSeed = useCallback(
+    async (avatarSeed: string): Promise<{ ok: boolean; error?: string }> => {
+      const userId = session?.user?.id;
+      if (!userId) {
+        return { ok: false, error: 'Sign in to save your avatar.' };
+      }
+
+      const previousSeed = profileRef.current?.avatar_seed ?? '';
+      setProfile((prev) => (prev ? { ...prev, avatar_seed: avatarSeed } : prev));
+
+      const res = await updateUserAvatarSeed(userId, avatarSeed);
+      if (!res.ok) {
+        setProfile((prev) =>
+          prev ? { ...prev, avatar_seed: previousSeed } : prev
+        );
+      }
+      return res;
+    },
+    [session?.user?.id]
+  );
+
   return (
     <AuthContext.Provider
       value={{
@@ -307,6 +335,7 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
         syncNow,
         resetCloudData,
         syncSadhanaVisibility,
+        updateAvatarSeed,
       }}
     >
       {children}

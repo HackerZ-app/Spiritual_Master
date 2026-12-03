@@ -14,6 +14,7 @@ import {
 } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 
+import { DevoteeAvatar } from '@/components/DevoteeAvatar';
 import { PublicSadhanaModal } from '@/components/PublicSadhanaModal';
 import { ShareSanghaModal } from '@/components/ShareSanghaModal';
 import { useAuth } from '@/hooks/useAuth';
@@ -49,13 +50,6 @@ function formatExpiryLabel(isoDate: string): string {
   return `expires in ${remainingMins}m`;
 }
 
-function getInitials(name: string): string {
-  const parts = name.trim().split(/\s+/).filter(Boolean);
-  if (parts.length === 0) return 'S';
-  if (parts.length === 1) return parts[0].slice(0, 2).toUpperCase();
-  return `${parts[0][0]}${parts[1][0]}`.toUpperCase();
-}
-
 export default function SanghaScreen() {
   const { isConfigured, user } = useAuth();
   const { completedRoundsToday, dailyGoal } = useJapaStorage();
@@ -69,6 +63,7 @@ export default function SanghaScreen() {
   const [inspectTarget, setInspectTarget] = useState<{
     userId: string;
     displayName: string;
+    avatarSeed?: string;
   } | null>(null);
 
   const userId = user?.id ?? null;
@@ -345,17 +340,18 @@ export default function SanghaScreen() {
                         setInspectTarget({
                           userId: post.user_id,
                           displayName: post.display_name,
+                          avatarSeed: post.avatar_seed,
                         });
                       }}
                       style={styles.authorRow}
                       accessibilityRole="button"
                       accessibilityLabel={`View ${post.display_name}'s Sadhana`}
                     >
-                      <View style={styles.avatarCircle}>
-                        <Text style={styles.avatarInitials}>
-                          {getInitials(post.display_name)}
-                        </Text>
-                      </View>
+                      <DevoteeAvatar
+                        avatarSeed={post.avatar_seed}
+                        displayName={post.display_name}
+                        size={36}
+                      />
                       <View style={styles.authorTextCol}>
                         <Text style={styles.authorName}>{post.display_name}</Text>
                         <Text style={styles.postTime}>
@@ -438,6 +434,7 @@ export default function SanghaScreen() {
         visible={inspectTarget !== null}
         targetUserId={inspectTarget?.userId ?? null}
         targetDisplayName={inspectTarget?.displayName ?? 'Sadhaka'}
+        targetAvatarSeed={inspectTarget?.avatarSeed}
         onClose={() => setInspectTarget(null)}
       />
     </SafeAreaView>
@@ -631,19 +628,6 @@ const styles = StyleSheet.create({
   },
   deleteIconBtnPressed: {
     opacity: 0.75,
-  },
-  avatarCircle: {
-    width: 36,
-    height: 36,
-    borderRadius: RADII.full,
-    backgroundColor: COLORS.goldSoft,
-    alignItems: 'center',
-    justifyContent: 'center',
-  },
-  avatarInitials: {
-    fontFamily: FONTS.sansBold,
-    fontSize: 13,
-    color: COLORS.textPrimary,
   },
   authorName: {
     fontFamily: FONTS.sansSemiBold,

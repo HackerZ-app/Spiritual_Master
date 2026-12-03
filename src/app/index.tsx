@@ -156,7 +156,6 @@ export default function ChantingScreen() {
             greeting={greeting}
             streakDays={stats.currentStreak}
             totalPoints={stats.totalPoints}
-            isSignedIn={Boolean(user)}
             onPressMenu={() => {
               triggerSelectionHaptic();
               setDrawerVisible(true);
@@ -164,10 +163,6 @@ export default function ChantingScreen() {
             onPressSadhana={() => {
               triggerSelectionHaptic();
               router.push('/sadhana');
-            }}
-            onPressSangha={() => {
-              triggerSelectionHaptic();
-              router.push('/sangha');
             }}
           />
           <GoalProgress

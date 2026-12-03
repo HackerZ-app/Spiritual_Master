@@ -10,10 +10,8 @@ interface HeaderBarProps {
   greeting?: string;
   streakDays?: number;
   totalPoints?: number;
-  isSignedIn?: boolean;
   onPressMenu?: () => void;
   onPressSadhana?: () => void;
-  onPressSangha?: () => void;
 }
 
 export function HeaderBar({
@@ -21,10 +19,8 @@ export function HeaderBar({
   greeting = 'Hare Krishna',
   streakDays = 0,
   totalPoints = 0,
-  isSignedIn = false,
   onPressMenu,
   onPressSadhana,
-  onPressSangha,
 }: HeaderBarProps) {
   const { colors } = useTheme();
   const streakLabel = streakDays === 1 ? '1 Day' : `${streakDays} Days`;
@@ -55,71 +51,52 @@ export function HeaderBar({
             <Text style={[styles.eyebrow, { color: colors.gold }]} numberOfLines={1}>
               {greeting}
             </Text>
-            <Text style={[styles.dateText, { color: colors.textPrimary }]} numberOfLines={1}>
+            <Text
+              style={[styles.dateText, { color: colors.textPrimary }]}
+              numberOfLines={1}
+              adjustsFontSizeToFit
+              minimumFontScale={0.85}
+            >
               {dateText}
             </Text>
           </View>
         </View>
 
-        <View style={styles.rightActions}>
-          <Pressable
-            onPress={onPressSangha}
-            disabled={!onPressSangha}
-            hitSlop={6}
-            style={({ pressed }) => [
-              styles.sanghaButton,
-              {
-                backgroundColor: isSignedIn ? colors.primarySoft : colors.surface,
-                borderColor: isSignedIn ? colors.goldSoft : colors.border,
-              },
-              pressed && onPressSangha && { backgroundColor: colors.goldSoft },
-            ]}
-            accessibilityRole="button"
-            accessibilityLabel="Open Sangha community feed"
-          >
+        <Pressable
+          onPress={onPressSadhana}
+          disabled={!onPressSadhana}
+          hitSlop={6}
+          style={({ pressed }) => [
+            styles.sadhanaPill,
+            {
+              backgroundColor: colors.primarySoft,
+              borderColor: colors.goldSoft,
+            },
+            pressed && onPressSadhana && { backgroundColor: colors.goldSoft },
+          ]}
+          accessibilityRole="button"
+          accessibilityLabel={`Open Sadhana Log. Current streak: ${streakLabel}, ${totalPoints} points`}
+        >
+          <View style={styles.pillSegment}>
             <Ionicons
-              name={isSignedIn ? 'people' : 'people-outline'}
-              size={16}
-              color={isSignedIn ? colors.primary : colors.textSecondary}
+              name="flame"
+              size={14}
+              color={streakDays > 0 ? colors.primary : colors.textMuted}
             />
-          </Pressable>
+            <Text style={[styles.streakText, { color: colors.textPrimary }]}>
+              {streakLabel}
+            </Text>
+          </View>
 
-          <Pressable
-            onPress={onPressSadhana}
-            disabled={!onPressSadhana}
-            hitSlop={6}
-            style={({ pressed }) => [
-              styles.sadhanaPill,
-              {
-                backgroundColor: colors.primarySoft,
-                borderColor: colors.goldSoft,
-              },
-              pressed && onPressSadhana && { backgroundColor: colors.goldSoft },
-            ]}
-            accessibilityRole="button"
-            accessibilityLabel={`Open Sadhana Log. Current streak: ${streakLabel}, ${totalPoints} points`}
-          >
-            <View style={styles.pillSegment}>
-              <Ionicons
-                name="flame"
-                size={14}
-                color={streakDays > 0 ? colors.primary : colors.textMuted}
-              />
-              <Text style={[styles.streakText, { color: colors.textPrimary }]}>
-                {streakLabel}
-              </Text>
-            </View>
+          <View style={[styles.pillDivider, { backgroundColor: colors.goldSoft }]} />
 
-            <View style={[styles.pillDivider, { backgroundColor: colors.goldSoft }]} />
-
-            <View style={styles.pillSegment}>
-              <Ionicons name="sparkles" size={13} color={colors.gold} />
-              <Text style={[styles.pointsText, { color: colors.textSecondary }]}>
-                {totalPoints}
-              </Text>
-            </View>
-          </Pressable>
-        </View>
+          <View style={styles.pillSegment}>
+            <Ionicons name="sparkles" size={13} color={colors.gold} />
+            <Text style={[styles.pointsText, { color: colors.textSecondary }]}>
+              {totalPoints}
+            </Text>
+          </View>
+        </Pressable>
       </View>
 
       <View
@@ -154,7 +131,7 @@ const styles = StyleSheet.create({
     flexDirection: 'row',
     alignItems: 'center',
     justifyContent: 'space-between',
-    gap: 8,
+    gap: 10,
   },
   leftCluster: {
     flexDirection: 'row',
@@ -170,6 +147,7 @@ const styles = StyleSheet.create({
     borderWidth: 1,
     alignItems: 'center',
     justifyContent: 'center',
+    flexShrink: 0,
   },
   dateColumn: {
     flex: 1,
@@ -186,19 +164,6 @@ const styles = StyleSheet.create({
     fontSize: 20,
     lineHeight: 24,
   },
-  rightActions: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    gap: 6,
-  },
-  sanghaButton: {
-    width: 34,
-    height: 34,
-    borderRadius: RADII.full,
-    borderWidth: 1,
-    alignItems: 'center',
-    justifyContent: 'center',
-  },
   sadhanaPill: {
     flexDirection: 'row',
     alignItems: 'center',
@@ -207,6 +172,7 @@ const styles = StyleSheet.create({
     paddingHorizontal: 10,
     paddingVertical: 6,
     borderRadius: RADII.full,
+    flexShrink: 0,
   },
   pillSegment: {
     flexDirection: 'row',

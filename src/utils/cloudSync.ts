@@ -26,7 +26,10 @@ interface RemoteSanghaPostRow {
   reflection_note: string | null;
   haribol_count: number;
   created_at: string;
-  profiles: { display_name: string } | { display_name: string }[] | null;
+  profiles:
+    | { display_name: string; avatar_seed?: string | null }
+    | { display_name: string; avatar_seed?: string | null }[]
+    | null;
 }
 
 export async function fetchUserProfile(userId: string): Promise<UserProfile | null> {
@@ -233,7 +236,7 @@ export async function fetchSanghaFeed(
   const { data: postRows, error } = await supabase
     .from('sangha_posts')
     .select(
-      'id, user_id, rounds_shared, daily_goal, streak_count, reflection_note, haribol_count, created_at, profiles!sangha_posts_user_id_fkey(display_name)'
+      'id, user_id, rounds_shared, daily_goal, streak_count, reflection_note, haribol_count, created_at, profiles!sangha_posts_user_id_fkey(display_name, avatar_seed)'
     )
     .gte('created_at', cutoffIso)
     .order('created_at', { ascending: false })
@@ -268,6 +271,7 @@ export async function fetchSanghaFeed(
   const posts: SanghaPost[] = rows.map((row) => {
     const profileObj = Array.isArray(row.profiles) ? row.profiles[0] : row.profiles;
     const displayName = profileObj?.display_name?.trim() || 'Sadhaka';
+    const avatarSeed = profileObj?.avatar_seed ?? '';
 
     if (new Date(row.created_at).getTime() >= startOfTodayMs) {
       collectiveRoundsToday += row.rounds_shared;
@@ -283,6 +287,7 @@ export async function fetchSanghaFeed(
       haribol_count: row.haribol_count,
       created_at: row.created_at,
       display_name: displayName,
+      avatar_seed: avatarSeed,
       has_encouraged: encouragedSet.has(row.id),
     };
   });
@@ -373,6 +378,28 @@ export async function updateSadhanaVisibility(
     .from('profiles')
     .update({
       is_sadhana_public: isPublic,
+      updated_at: new Date().toISOString(),
+    })
+    .eq('id', userId);
+
+  if (error) {
+    return { ok: false, error: error.message };
+  }
+  return { ok: true };
+}
+
+export async function updateUserAvatarSeed(
+  userId: string,
+  avatarSeed: string
+): Promise<{ ok: boolean; error?: string }> {
+  if (!supabase) {
+    return { ok: false, error: 'Supabase is not configured.' };
+  }
+
+  const { error } = await supabase
+    .from('profiles')
+    .update({
+      avatar_seed: avatarSeed,
       updated_at: new Date().toISOString(),
     })
     .eq('id', userId);

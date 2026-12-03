@@ -12,6 +12,7 @@ import {
 } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
+import { DevoteeAvatar } from '@/components/DevoteeAvatar';
 import { useAuth } from '@/hooks/useAuth';
 import { useJapaStorage } from '@/hooks/useJapaStorage';
 import { useVoiceSettings } from '@/hooks/useVoiceSettings';
@@ -29,16 +30,9 @@ const USE_NATIVE_DRIVER = Platform.OS !== 'web';
 
 interface NavItem {
   label: string;
-  route: '/account' | '/leaderboard' | '/reminders' | '/theme' | '/sadhana';
+  route: '/account' | '/sangha' | '/leaderboard' | '/reminders' | '/theme' | '/sadhana';
   icon: keyof typeof Ionicons.glyphMap;
   subtitle?: string;
-}
-
-function getInitials(name: string): string {
-  const parts = name.trim().split(/\s+/).filter(Boolean);
-  if (parts.length === 0) return 'GS';
-  if (parts.length === 1) return parts[0].slice(0, 2).toUpperCase();
-  return `${parts[0][0]}${parts[1][0]}`.toUpperCase();
 }
 
 export function AppDrawer({ visible, onClose }: AppDrawerProps) {
@@ -103,6 +97,7 @@ export function AppDrawer({ visible, onClose }: AppDrawerProps) {
 
   const navItems: NavItem[] = [
     { label: 'Profile', route: '/account', icon: 'person-outline' },
+    { label: 'Sangha', route: '/sangha', icon: 'people-outline' },
     { label: 'Leaderboard', route: '/leaderboard', icon: 'trophy-outline' },
     { label: 'Notification', route: '/reminders', icon: 'notifications-outline' },
     {
@@ -158,19 +153,11 @@ export function AppDrawer({ visible, onClose }: AppDrawerProps) {
             ]}
           >
             <View style={styles.headerTopRow}>
-              <View
-                style={[
-                  styles.avatarCircle,
-                  {
-                    backgroundColor: colors.primarySoft,
-                    borderColor: colors.goldSoft,
-                  },
-                ]}
-              >
-                <Text style={[styles.avatarText, { color: colors.primary }]}>
-                  {getInitials(displayName)}
-                </Text>
-              </View>
+              <DevoteeAvatar
+                avatarSeed={profile?.avatar_seed}
+                displayName={displayName}
+                size={44}
+              />
 
               <Pressable
                 onPress={handleClose}
@@ -405,18 +392,6 @@ const styles = StyleSheet.create({
     alignItems: 'center',
     justifyContent: 'space-between',
     marginBottom: 4,
-  },
-  avatarCircle: {
-    width: 44,
-    height: 44,
-    borderRadius: RADII.full,
-    borderWidth: 1,
-    alignItems: 'center',
-    justifyContent: 'center',
-  },
-  avatarText: {
-    fontFamily: FONTS.sansBold,
-    fontSize: 15,
   },
   closeBtn: {
     width: 30,

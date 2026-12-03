@@ -12,6 +12,7 @@ import {
 } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 
+import { DevoteeAvatar } from '@/components/DevoteeAvatar';
 import { PublicSadhanaModal } from '@/components/PublicSadhanaModal';
 import { useAuth } from '@/hooks/useAuth';
 import { useTheme } from '@/theme/ThemeContext';
@@ -21,13 +22,6 @@ import { fetchLeaderboard } from '@/utils/cloudSync';
 import { triggerSelectionHaptic } from '@/utils/haptics';
 
 type SortMode = 'points' | 'streak';
-
-function getInitials(name: string): string {
-  const parts = name.trim().split(/\s+/).filter(Boolean);
-  if (parts.length === 0) return 'S';
-  if (parts.length === 1) return parts[0].slice(0, 2).toUpperCase();
-  return `${parts[0][0]}${parts[1][0]}`.toUpperCase();
-}
 
 function getRankAccent(rank: number): { bg: string; text: string } | null {
   if (rank === 1) return { bg: '#F59E0B', text: '#FFFFFF' };
@@ -48,6 +42,7 @@ export default function LeaderboardScreen() {
   const [inspectTarget, setInspectTarget] = useState<{
     userId: string;
     displayName: string;
+    avatarSeed?: string;
   } | null>(null);
 
   const userId = user?.id ?? null;
@@ -290,6 +285,7 @@ export default function LeaderboardScreen() {
                       setInspectTarget({
                         userId: devotee.id,
                         displayName: devotee.display_name,
+                        avatarSeed: devotee.avatar_seed,
                       });
                     }}
                     style={({ pressed }) => [
@@ -320,16 +316,11 @@ export default function LeaderboardScreen() {
                       </Text>
                     </View>
 
-                    <View
-                      style={[
-                        styles.avatarCircle,
-                        { backgroundColor: colors.primarySoft },
-                      ]}
-                    >
-                      <Text style={[styles.avatarText, { color: colors.primary }]}>
-                        {getInitials(devotee.display_name)}
-                      </Text>
-                    </View>
+                    <DevoteeAvatar
+                      avatarSeed={devotee.avatar_seed}
+                      displayName={devotee.display_name}
+                      size={36}
+                    />
 
                     <View style={styles.infoCol}>
                       <View style={styles.nameRow}>
@@ -383,6 +374,7 @@ export default function LeaderboardScreen() {
         visible={inspectTarget !== null}
         targetUserId={inspectTarget?.userId ?? null}
         targetDisplayName={inspectTarget?.displayName ?? 'Sadhaka'}
+        targetAvatarSeed={inspectTarget?.avatarSeed}
         onClose={() => setInspectTarget(null)}
       />
     </SafeAreaView>
@@ -501,17 +493,6 @@ const styles = StyleSheet.create({
     fontFamily: FONTS.sansBold,
     fontSize: 12,
     fontVariant: ['tabular-nums'],
-  },
-  avatarCircle: {
-    width: 36,
-    height: 36,
-    borderRadius: RADII.full,
-    alignItems: 'center',
-    justifyContent: 'center',
-  },
-  avatarText: {
-    fontFamily: FONTS.sansBold,
-    fontSize: 13,
   },
   infoCol: {
     flex: 1,

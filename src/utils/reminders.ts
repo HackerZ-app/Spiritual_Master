@@ -35,8 +35,18 @@ export function configureNotificationHandler(): void {
   }
 }
 
-async function ensureAndroidChannel(): Promise<void> {
-  if (Platform.OS !== 'android') return;
+async function ensureAndroidChannel(): Promise<boolean> {
+  if (Platform.OS !== 'android') return false;
+
+  try {
+    const existing = await Notifications.getNotificationChannelAsync(ANDROID_CHANNEL_ID);
+    if (existing) {
+      return true;
+    }
+  } catch {
+    // Continue and attempt channel creation below.
+  }
+
   try {
     await Notifications.setNotificationChannelAsync(ANDROID_CHANNEL_ID, {
       name: 'Japa Reminders',
@@ -44,8 +54,18 @@ async function ensureAndroidChannel(): Promise<void> {
       vibrationPattern: [0, 200, 120, 200],
       lightColor: '#D97706',
     });
-  } catch (error) {
-    console.warn('Failed to create Android notification channel:', error);
+    return true;
+  } catch {
+    // Retry with minimal channel properties for stricter Android/Expo Go bridges.
+    try {
+      await Notifications.setNotificationChannelAsync(ANDROID_CHANNEL_ID, {
+        name: 'Japa Reminders',
+        importance: AndroidImportance.DEFAULT,
+      });
+      return true;
+    } catch {
+      return false;
+    }
   }
 }
 
@@ -68,9 +88,9 @@ export async function requestNotificationPermission(): Promise<NotificationPermi
     return 'unavailable';
   }
   try {
-    await ensureAndroidChannel();
     const current = await Notifications.getPermissionsAsync();
     if (current.granted) {
+      await ensureAndroidChannel();
       return 'granted';
     }
     const requested = await Notifications.requestPermissionsAsync({
@@ -80,7 +100,11 @@ export async function requestNotificationPermission(): Promise<NotificationPermi
         allowSound: true,
       },
     });
-    return requested.granted ? 'granted' : 'denied';
+    if (requested.granted) {
+      await ensureAndroidChannel();
+      return 'granted';
+    }
+    return 'denied';
   } catch {
     return 'unavailable';
   }
@@ -246,7 +270,7 @@ export async function rescheduleSmartReminders(params: {
     return 0;
   }
 
-  await ensureAndroidChannel();
+  const hasChannel = await ensureAndroidChannel();
 
   const safeGoal = Math.max(1, dailyGoal);
   const goalMetToday = roundsCompleted >= safeGoal;
@@ -322,7 +346,7 @@ export async function rescheduleSmartReminders(params: {
           trigger: {
             type: Notifications.SchedulableTriggerInputTypes.DATE,
             date: targetDate,
-            ...(Platform.OS === 'android' ? { channelId: ANDROID_CHANNEL_ID } : {}),
+            ...(Platform.OS === 'android' && hasChannel ? { channelId: ANDROID_CHANNEL_ID } : {}),
           },
         });
         scheduledCount += 1;
@@ -355,7 +379,7 @@ export async function scheduleTestReminder(
     };
   }
 
-  await ensureAndroidChannel();
+  const hasChannel = await ensureAndroidChannel();
 
   const hour = new Date().getHours();
   const activeWindow: ReminderWindowId =
@@ -384,7 +408,7 @@ export async function scheduleTestReminder(
         type: Notifications.SchedulableTriggerInputTypes.TIME_INTERVAL,
         seconds: 3,
         repeats: false,
-        ...(Platform.OS === 'android' ? { channelId: ANDROID_CHANNEL_ID } : {}),
+        ...(Platform.OS === 'android' && hasChannel ? { channelId: ANDROID_CHANNEL_ID } : {}),
       },
     });
     return { ok: true };

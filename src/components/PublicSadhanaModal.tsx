@@ -10,6 +10,7 @@ import {
   View,
 } from 'react-native';
 
+import { DevoteeAvatar } from '@/components/DevoteeAvatar';
 import { SadhanaHeatmap } from '@/components/SadhanaHeatmap';
 import { useAuth } from '@/hooks/useAuth';
 import { COLORS, FONTS, RADII, SPACING } from '@/theme/tokens';
@@ -21,12 +22,14 @@ interface PublicSadhanaModalProps {
   visible: boolean;
   targetUserId: string | null;
   targetDisplayName: string;
+  targetAvatarSeed?: string | null;
   onClose: () => void;
 }
 
 function PublicSadhanaModalContent({
   targetUserId,
   targetDisplayName,
+  targetAvatarSeed,
   onClose,
 }: Omit<PublicSadhanaModalProps, 'visible'>) {
   const { user } = useAuth();
@@ -62,17 +65,21 @@ function PublicSadhanaModalContent({
   }, [targetUserId, viewerId]);
 
   const displayName = data?.profile.display_name || targetDisplayName;
+  const avatarSeed = data?.profile.avatar_seed ?? targetAvatarSeed;
   const todayKey = getLocalDateKey();
 
   return (
     <Pressable style={styles.backdrop} onPress={onClose}>
       <Pressable style={styles.sheet} onPress={(e) => e.stopPropagation()}>
         <View style={styles.headerRow}>
-          <View style={styles.headerTextCol}>
-            <Text style={styles.eyebrow}>DEVOTEE SADHANA</Text>
-            <Text style={styles.title} numberOfLines={1}>
-              {displayName}
-            </Text>
+          <View style={styles.headerIdentity}>
+            <DevoteeAvatar avatarSeed={avatarSeed} displayName={displayName} size={42} />
+            <View style={styles.headerTextCol}>
+              <Text style={styles.eyebrow}>DEVOTEE SADHANA</Text>
+              <Text style={styles.title} numberOfLines={1}>
+                {displayName}
+              </Text>
+            </View>
           </View>
           <Pressable
             onPress={onClose}
@@ -148,6 +155,7 @@ export function PublicSadhanaModal({
   visible,
   targetUserId,
   targetDisplayName,
+  targetAvatarSeed,
   onClose,
 }: PublicSadhanaModalProps) {
   return (
@@ -156,6 +164,7 @@ export function PublicSadhanaModal({
         <PublicSadhanaModalContent
           targetUserId={targetUserId}
           targetDisplayName={targetDisplayName}
+          targetAvatarSeed={targetAvatarSeed}
           onClose={onClose}
         />
       ) : null}
@@ -188,8 +197,16 @@ const styles = StyleSheet.create({
     justifyContent: 'space-between',
     gap: SPACING.sm,
   },
+  headerIdentity: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 10,
+    flex: 1,
+    minWidth: 0,
+  },
   headerTextCol: {
     flex: 1,
+    minWidth: 0,
   },
   eyebrow: {
     fontFamily: FONTS.sansSemiBold,
