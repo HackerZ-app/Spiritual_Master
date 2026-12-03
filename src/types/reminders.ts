@@ -9,9 +9,19 @@ export interface ReminderWindowConfig {
   minute: number; // 0-59
 }
 
+export interface CustomReminderConfig {
+  id: string;
+  label: string;
+  note?: string;
+  enabled: boolean;
+  hour: number; // 0-23
+  minute: number; // 0-59
+}
+
 export interface ReminderSettings {
   masterEnabled: boolean;
   windows: Record<ReminderWindowId, ReminderWindowConfig>;
+  customReminders: CustomReminderConfig[];
 }
 
 export type NotificationPermissionState = 'granted' | 'denied' | 'undetermined' | 'unavailable';
@@ -59,4 +69,5 @@ export const DEFAULT_REMINDER_SETTINGS: ReminderSettings = {
       minute: 30,
     },
   },
+  customReminders: [],
 };

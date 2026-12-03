@@ -1,8 +1,10 @@
 import { Ionicons } from '@expo/vector-icons';
 import React, { useEffect, useState } from 'react';
-import { Animated, Pressable, StyleSheet, Text, View } from 'react-native';
+import { Animated, Platform, Pressable, StyleSheet, Text, View } from 'react-native';
 
 import { COLORS, FONTS, RADII, SPACING } from '@/theme/tokens';
+
+const USE_NATIVE_DRIVER = Platform.OS !== 'web';
 
 interface CelebrationBannerProps {
   visible: boolean;
@@ -26,13 +28,13 @@ export function CelebrationBanner({
         Animated.timing(opacity, {
           toValue: 1,
           duration: 240,
-          useNativeDriver: true,
+          useNativeDriver: USE_NATIVE_DRIVER,
         }),
         Animated.spring(translateY, {
           toValue: 0,
           friction: 8,
           tension: 140,
-          useNativeDriver: true,
+          useNativeDriver: USE_NATIVE_DRIVER,
         }),
       ]).start();
     } else {
@@ -40,12 +42,12 @@ export function CelebrationBanner({
         Animated.timing(opacity, {
           toValue: 0,
           duration: 200,
-          useNativeDriver: true,
+          useNativeDriver: USE_NATIVE_DRIVER,
         }),
         Animated.timing(translateY, {
           toValue: -10,
           duration: 200,
-          useNativeDriver: true,
+          useNativeDriver: USE_NATIVE_DRIVER,
         }),
       ]).start();
     }

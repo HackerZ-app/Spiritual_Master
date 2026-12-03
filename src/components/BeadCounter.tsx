@@ -1,6 +1,7 @@
 import React, { useMemo, useState } from 'react';
 import {
   Animated,
+  Platform,
   Pressable,
   StyleSheet,
   Text,
@@ -21,6 +22,7 @@ interface BeadCounterProps {
 }
 
 const MALA_MARKER_COUNT = 27;
+const USE_NATIVE_DRIVER = Platform.OS !== 'web';
 
 export function BeadCounter({
   currentBeads,
@@ -69,7 +71,7 @@ export function BeadCounter({
       toValue: 0.96,
       friction: 7,
       tension: 220,
-      useNativeDriver: true,
+      useNativeDriver: USE_NATIVE_DRIVER,
     }).start();
   };
 
@@ -78,7 +80,7 @@ export function BeadCounter({
       toValue: 1,
       friction: 6,
       tension: 180,
-      useNativeDriver: true,
+      useNativeDriver: USE_NATIVE_DRIVER,
     }).start();
   };
 
@@ -90,12 +92,12 @@ export function BeadCounter({
       Animated.timing(rippleScale, {
         toValue: 1.06,
         duration: 360,
-        useNativeDriver: true,
+        useNativeDriver: USE_NATIVE_DRIVER,
       }),
       Animated.timing(rippleOpacity, {
         toValue: 0,
         duration: 360,
-        useNativeDriver: true,
+        useNativeDriver: USE_NATIVE_DRIVER,
       }),
     ]).start();
   };

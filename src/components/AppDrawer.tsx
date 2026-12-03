@@ -4,6 +4,7 @@ import React, { useEffect } from 'react';
 import {
   Animated,
   Modal,
+  Platform,
   Pressable,
   StyleSheet,
   Text,
@@ -13,6 +14,7 @@ import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { useAuth } from '@/hooks/useAuth';
 import { useJapaStorage } from '@/hooks/useJapaStorage';
+import { useVoiceSettings } from '@/hooks/useVoiceSettings';
 import { useTheme } from '@/theme/ThemeContext';
 import { FONTS, RADII, SPACING } from '@/theme/tokens';
 import { triggerSelectionHaptic } from '@/utils/haptics';
@@ -23,6 +25,7 @@ interface AppDrawerProps {
 }
 
 const DRAWER_WIDTH = 292;
+const USE_NATIVE_DRIVER = Platform.OS !== 'web';
 
 interface NavItem {
   label: string;
@@ -44,6 +47,7 @@ export function AppDrawer({ visible, onClose }: AppDrawerProps) {
   const { colors, theme } = useTheme();
   const { user, profile } = useAuth();
   const { stats } = useJapaStorage();
+  const { isVoiceMuted, toggleVoiceMuted } = useVoiceSettings();
 
   const [slideAnim] = React.useState(() => new Animated.Value(-DRAWER_WIDTH));
   const [backdropAnim] = React.useState(() => new Animated.Value(0));
@@ -56,12 +60,12 @@ export function AppDrawer({ visible, onClose }: AppDrawerProps) {
         Animated.timing(slideAnim, {
           toValue: 0,
           duration: 240,
-          useNativeDriver: true,
+          useNativeDriver: USE_NATIVE_DRIVER,
         }),
         Animated.timing(backdropAnim, {
           toValue: 1,
           duration: 240,
-          useNativeDriver: true,
+          useNativeDriver: USE_NATIVE_DRIVER,
         }),
       ]).start();
     }
@@ -72,12 +76,12 @@ export function AppDrawer({ visible, onClose }: AppDrawerProps) {
       Animated.timing(slideAnim, {
         toValue: -DRAWER_WIDTH,
         duration: 180,
-        useNativeDriver: true,
+        useNativeDriver: USE_NATIVE_DRIVER,
       }),
       Animated.timing(backdropAnim, {
         toValue: 0,
         duration: 180,
-        useNativeDriver: true,
+        useNativeDriver: USE_NATIVE_DRIVER,
       }),
     ]).start(() => {
       onClose();
@@ -289,6 +293,74 @@ export function AppDrawer({ visible, onClose }: AppDrawerProps) {
             })}
           </View>
 
+          {/* Voice Cues Mute/Unmute Toggle */}
+          <Pressable
+            onPress={() => {
+              triggerSelectionHaptic();
+              toggleVoiceMuted();
+            }}
+            style={({ pressed }) => [
+              styles.voiceToggleCard,
+              {
+                backgroundColor: colors.surface,
+                borderColor: colors.borderSubtle,
+              },
+              pressed && { backgroundColor: colors.primarySoft },
+            ]}
+            accessibilityRole="switch"
+            accessibilityState={{ checked: !isVoiceMuted }}
+            accessibilityLabel={
+              isVoiceMuted ? 'Unmute voice cues' : 'Mute voice cues'
+            }
+          >
+            <View
+              style={[
+                styles.navIconBox,
+                {
+                  backgroundColor: isVoiceMuted
+                    ? colors.surfaceElevated
+                    : colors.primarySoft,
+                },
+              ]}
+            >
+              <Ionicons
+                name={isVoiceMuted ? 'volume-mute-outline' : 'volume-high-outline'}
+                size={18}
+                color={isVoiceMuted ? colors.textMuted : colors.primary}
+              />
+            </View>
+
+            <View style={styles.navTextCol}>
+              <Text style={[styles.navLabel, { color: colors.textPrimary }]}>
+                Voice Cues
+              </Text>
+              <Text style={[styles.navSublabel, { color: colors.textMuted }]}>
+                {isVoiceMuted ? 'Muted (quiet mode)' : '“Hare Krishna” & “Hari Bol”'}
+              </Text>
+            </View>
+
+            <View
+              style={[
+                styles.voiceStatePill,
+                {
+                  backgroundColor: isVoiceMuted
+                    ? colors.surfaceElevated
+                    : colors.primarySoft,
+                  borderColor: isVoiceMuted ? colors.border : colors.goldSoft,
+                },
+              ]}
+            >
+              <Text
+                style={[
+                  styles.voiceStateText,
+                  { color: isVoiceMuted ? colors.textMuted : colors.primary },
+                ]}
+              >
+                {isVoiceMuted ? 'Muted' : 'On'}
+              </Text>
+            </View>
+          </Pressable>
+
           {/* Drawer Footer */}
           <View style={[styles.footer, { borderTopColor: colors.borderSubtle }]}>
             <Text style={[styles.footerBlessing, { color: colors.gold }]}>
@@ -430,6 +502,25 @@ const styles = StyleSheet.create({
     paddingTop: SPACING.sm + 4,
     alignItems: 'center',
     gap: 2,
+  },
+  voiceToggleCard: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 12,
+    paddingHorizontal: 12,
+    paddingVertical: 10,
+    borderRadius: RADII.md,
+    borderWidth: 1,
+  },
+  voiceStatePill: {
+    borderWidth: 1,
+    paddingHorizontal: 9,
+    paddingVertical: 4,
+    borderRadius: RADII.full,
+  },
+  voiceStateText: {
+    fontFamily: FONTS.sansSemiBold,
+    fontSize: 11,
   },
   footerBlessing: {
     fontFamily: FONTS.serifMedium,

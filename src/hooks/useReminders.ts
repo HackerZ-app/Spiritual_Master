@@ -11,6 +11,7 @@ import { AppState } from 'react-native';
 
 import { useJapaStorage } from '@/hooks/useJapaStorage';
 import {
+  CustomReminderConfig,
   DEFAULT_REMINDER_SETTINGS,
   NotificationPermissionState,
   REMINDER_WINDOW_ORDER,
@@ -26,6 +27,54 @@ import {
 } from '@/utils/reminders';
 
 const REMINDERS_STORAGE_KEY = '@japa/reminders_v1';
+
+function clampHour(hour: number): number {
+  if (!Number.isFinite(hour)) return 8;
+  return Math.max(0, Math.min(23, Math.floor(hour)));
+}
+
+function clampMinute(minute: number): number {
+  if (!Number.isFinite(minute)) return 0;
+  return Math.max(0, Math.min(59, Math.floor(minute)));
+}
+
+function sanitizeCustomReminders(rawCustom: unknown): CustomReminderConfig[] {
+  if (!Array.isArray(rawCustom)) {
+    return [];
+  }
+
+  const seenIds = new Set<string>();
+  const sanitized: CustomReminderConfig[] = [];
+
+  for (const item of rawCustom) {
+    if (!item || typeof item !== 'object') continue;
+    const entry = item as Partial<CustomReminderConfig>;
+    const id = typeof entry.id === 'string' && entry.id.trim().length > 0 ? entry.id.trim() : null;
+    const label =
+      typeof entry.label === 'string' && entry.label.trim().length > 0
+        ? entry.label.trim().slice(0, 40)
+        : null;
+
+    if (!id || !label || seenIds.has(id)) continue;
+    seenIds.add(id);
+
+    const note =
+      typeof entry.note === 'string' && entry.note.trim().length > 0
+        ? entry.note.trim().slice(0, 100)
+        : undefined;
+
+    sanitized.push({
+      id,
+      label,
+      note,
+      enabled: typeof entry.enabled === 'boolean' ? entry.enabled : true,
+      hour: typeof entry.hour === 'number' ? clampHour(entry.hour) : 12,
+      minute: typeof entry.minute === 'number' ? clampMinute(entry.minute) : 0,
+    });
+  }
+
+  return sanitized;
+}
 
 function sanitizeSettings(raw: unknown): ReminderSettings {
   if (!raw || typeof raw !== 'object') {
@@ -48,14 +97,8 @@ function sanitizeSettings(raw: unknown): ReminderSettings {
     const incoming = rawWindows[id];
     if (!incoming || typeof incoming !== 'object') continue;
 
-    const hour =
-      typeof incoming.hour === 'number' && Number.isFinite(incoming.hour)
-        ? Math.max(0, Math.min(23, Math.floor(incoming.hour)))
-        : def.hour;
-    const minute =
-      typeof incoming.minute === 'number' && Number.isFinite(incoming.minute)
-        ? Math.max(0, Math.min(59, Math.floor(incoming.minute)))
-        : def.minute;
+    const hour = typeof incoming.hour === 'number' ? clampHour(incoming.hour) : def.hour;
+    const minute = typeof incoming.minute === 'number' ? clampMinute(incoming.minute) : def.minute;
 
     windows[id] = {
       ...def,
@@ -68,7 +111,15 @@ function sanitizeSettings(raw: unknown): ReminderSettings {
   return {
     masterEnabled,
     windows,
+    customReminders: sanitizeCustomReminders(parsed.customReminders),
   };
+}
+
+export interface CustomReminderInput {
+  label: string;
+  note?: string;
+  hour: number;
+  minute: number;
 }
 
 export interface UseRemindersReturn {
@@ -78,6 +129,11 @@ export interface UseRemindersReturn {
   setMasterEnabled: (enabled: boolean) => Promise<boolean>;
   toggleWindow: (id: ReminderWindowId, enabled: boolean) => void;
   updateWindowTime: (id: ReminderWindowId, hour: number, minute: number) => void;
+  addCustomReminder: (input: CustomReminderInput) => void;
+  toggleCustomReminder: (id: string, enabled: boolean) => void;
+  updateCustomReminderTime: (id: string, hour: number, minute: number) => void;
+  updateCustomReminder: (id: string, input: CustomReminderInput) => void;
+  deleteCustomReminder: (id: string) => void;
   refreshPermission: () => Promise<NotificationPermissionState>;
   sendTestNotification: () => Promise<{ ok: boolean; error?: string }>;
 }
@@ -239,8 +295,8 @@ function useRemindersInternal(): UseRemindersReturn {
 
   const updateWindowTime = useCallback(
     (id: ReminderWindowId, hour: number, minute: number) => {
-      const safeHour = Math.max(0, Math.min(23, Math.floor(hour)));
-      const safeMinute = Math.max(0, Math.min(59, Math.floor(minute)));
+      const safeHour = clampHour(hour);
+      const safeMinute = clampMinute(minute);
       const current = settingsRef.current;
       persistSettings({
         ...current,
@@ -252,6 +308,94 @@ function useRemindersInternal(): UseRemindersReturn {
             minute: safeMinute,
           },
         },
+      });
+    },
+    [persistSettings]
+  );
+
+  const addCustomReminder = useCallback(
+    (input: CustomReminderInput) => {
+      const trimmedLabel = input.label.trim().slice(0, 40);
+      if (!trimmedLabel) return;
+      const trimmedNote = input.note?.trim().slice(0, 100) || undefined;
+      const id = `custom_${Date.now()}_${Math.random().toString(36).slice(2, 7)}`;
+
+      const current = settingsRef.current;
+      const nextCustom: CustomReminderConfig = {
+        id,
+        label: trimmedLabel,
+        note: trimmedNote,
+        enabled: true,
+        hour: clampHour(input.hour),
+        minute: clampMinute(input.minute),
+      };
+
+      persistSettings({
+        ...current,
+        customReminders: [...current.customReminders, nextCustom],
+      });
+    },
+    [persistSettings]
+  );
+
+  const toggleCustomReminder = useCallback(
+    (id: string, enabled: boolean) => {
+      const current = settingsRef.current;
+      persistSettings({
+        ...current,
+        customReminders: current.customReminders.map((item) =>
+          item.id === id ? { ...item, enabled } : item
+        ),
+      });
+    },
+    [persistSettings]
+  );
+
+  const updateCustomReminderTime = useCallback(
+    (id: string, hour: number, minute: number) => {
+      const safeHour = clampHour(hour);
+      const safeMinute = clampMinute(minute);
+      const current = settingsRef.current;
+      persistSettings({
+        ...current,
+        customReminders: current.customReminders.map((item) =>
+          item.id === id ? { ...item, hour: safeHour, minute: safeMinute } : item
+        ),
+      });
+    },
+    [persistSettings]
+  );
+
+  const updateCustomReminder = useCallback(
+    (id: string, input: CustomReminderInput) => {
+      const trimmedLabel = input.label.trim().slice(0, 40);
+      if (!trimmedLabel) return;
+      const trimmedNote = input.note?.trim().slice(0, 100) || undefined;
+      const current = settingsRef.current;
+      persistSettings({
+        ...current,
+        customReminders: current.customReminders.map((item) =>
+          item.id === id
+            ? {
+                ...item,
+                label: trimmedLabel,
+                note: trimmedNote,
+                hour: clampHour(input.hour),
+                minute: clampMinute(input.minute),
+              }
+            : item
+        ),
+      });
+    },
+    [persistSettings]
+  );
+
+  const deleteCustomReminder = useCallback(
+    (id: string) => {
+      const current = settingsRef.current;
+      persistSettings({
+        ...current,
+        customReminders: current.customReminders.filter((item) => item.id !== id),
       });
     },
     [persistSettings]
@@ -274,6 +418,11 @@ function useRemindersInternal(): UseRemindersReturn {
     setMasterEnabled,
     toggleWindow,
     updateWindowTime,
+    addCustomReminder,
+    toggleCustomReminder,
+    updateCustomReminderTime,
+    updateCustomReminder,
+    deleteCustomReminder,
     refreshPermission,
     sendTestNotification,
   };

@@ -22,17 +22,69 @@ import { SafeAreaProvider } from 'react-native-safe-area-context';
 import { AuthProvider } from '@/hooks/useAuth';
 import { JapaStorageProvider } from '@/hooks/useJapaStorage';
 import { RemindersProvider } from '@/hooks/useReminders';
+import { useVoiceSettings, VoiceSettingsProvider } from '@/hooks/useVoiceSettings';
 import { ThemeProvider, useTheme } from '@/theme/ThemeContext';
-import { configureNotificationHandler } from '@/utils/reminders';
+import { configureNotificationHandler, JAPA_REMINDER_SOURCE } from '@/utils/reminders';
+import { speakHareKrishnaReminder } from '@/utils/speech';
 
 SplashScreen.preventAutoHideAsync().catch(() => {});
 configureNotificationHandler();
+
+function NotificationListeners() {
+  const { isVoiceMutedRef } = useVoiceSettings();
+
+  useEffect(() => {
+    if (Platform.OS === 'web') return;
+
+    const handleNotificationReceived = (notification: Notifications.Notification) => {
+      const source = notification.request?.content?.data?.source;
+      if (source === JAPA_REMINDER_SOURCE && !isVoiceMutedRef.current) {
+        speakHareKrishnaReminder().catch(() => {});
+      }
+    };
+
+    const handleNotificationResponse = (
+      response: Notifications.NotificationResponse | null,
+      speakCue: boolean
+    ) => {
+      if (!response) return;
+      const data = response.notification?.request?.content?.data;
+      const route = data?.route;
+      if (typeof route === 'string' && route.startsWith('/')) {
+        router.navigate(route as '/');
+      }
+      if (speakCue && data?.source === JAPA_REMINDER_SOURCE && !isVoiceMutedRef.current) {
+        speakHareKrishnaReminder().catch(() => {});
+      }
+    };
+
+    Notifications.getLastNotificationResponseAsync()
+      .then((res) => handleNotificationResponse(res, true))
+      .catch(() => {});
+
+    const receivedSubscription = Notifications.addNotificationReceivedListener(
+      handleNotificationReceived
+    );
+
+    const responseSubscription = Notifications.addNotificationResponseReceivedListener(
+      (res) => handleNotificationResponse(res, true)
+    );
+
+    return () => {
+      receivedSubscription.remove();
+      responseSubscription.remove();
+    };
+  }, [isVoiceMutedRef]);
+
+  return null;
+}
 
 function RootNavigator() {
   const { theme, colors } = useTheme();
   return (
     <>
       <StatusBar style={theme.isDark ? 'light' : 'dark'} />
+      <NotificationListeners />
       <Stack
         screenOptions={{
           headerShown: false,
@@ -61,29 +113,6 @@ export default function RootLayout() {
     }
   }, [fontsLoaded, fontError]);
 
-  useEffect(() => {
-    if (Platform.OS === 'web') return;
-
-    const handleNotificationResponse = (response: Notifications.NotificationResponse | null) => {
-      const route = response?.notification?.request?.content?.data?.route;
-      if (typeof route === 'string' && route.startsWith('/')) {
-        router.navigate(route as '/');
-      }
-    };
-
-    Notifications.getLastNotificationResponseAsync()
-      .then(handleNotificationResponse)
-      .catch(() => {});
-
-    const subscription = Notifications.addNotificationResponseReceivedListener(
-      handleNotificationResponse
-    );
-
-    return () => {
-      subscription.remove();
-    };
-  }, []);
-
   if (!fontsLoaded && !fontError) {
     return null;
   }
@@ -91,13 +120,15 @@ export default function RootLayout() {
   return (
     <SafeAreaProvider>
       <ThemeProvider>
-        <JapaStorageProvider>
-          <AuthProvider>
-            <RemindersProvider>
-              <RootNavigator />
-            </RemindersProvider>
-          </AuthProvider>
-        </JapaStorageProvider>
+        <VoiceSettingsProvider>
+          <JapaStorageProvider>
+            <AuthProvider>
+              <RemindersProvider>
+                <RootNavigator />
+              </RemindersProvider>
+            </AuthProvider>
+          </JapaStorageProvider>
+        </VoiceSettingsProvider>
       </ThemeProvider>
     </SafeAreaProvider>
   );

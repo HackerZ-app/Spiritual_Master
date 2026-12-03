@@ -2,17 +2,27 @@ import * as Haptics from 'expo-haptics';
 import { Platform, Vibration } from 'react-native';
 
 /**
- * Subtle tactile feedback for every single bead tap.
+ * Crisp, physical tactile feedback for every single bead tap (beads 1 to 107).
+ * Uses Medium impact haptics with a 25ms Vibration fallback for Android/web.
  */
 export async function triggerBeadTapHaptic(): Promise<void> {
   if (Platform.OS === 'web') {
+    try {
+      Vibration.vibrate(25);
+    } catch {
+      // Ignore on browsers without Vibration API support.
+    }
     return;
   }
 
   try {
-    await Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light);
+    await Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Medium);
   } catch {
-    // Ignore on simulators or devices without haptic support.
+    try {
+      Vibration.vibrate(25);
+    } catch {
+      // Ignore on simulators or devices without vibration support.
+    }
   }
 }
 
@@ -32,10 +42,15 @@ export async function triggerSelectionHaptic(): Promise<void> {
 }
 
 /**
- * Distinct, stronger celebration vibration when completing bead 108 (1 full round).
+ * Distinct double-pulse celebratory vibration when completing bead 108 (1 full round).
  */
 export async function triggerRoundCompleteHaptic(): Promise<void> {
   if (Platform.OS === 'web') {
+    try {
+      Vibration.vibrate([0, 90, 70, 140]);
+    } catch {
+      // Ignore on unsupported browsers.
+    }
     return;
   }
 
@@ -49,9 +64,8 @@ export async function triggerRoundCompleteHaptic(): Promise<void> {
       }, 140);
     }
   } catch {
-    // Fallback to basic vibration if haptics engine is unavailable.
     try {
-      Vibration.vibrate(200);
+      Vibration.vibrate([0, 90, 70, 140]);
     } catch {
       // No-op
     }

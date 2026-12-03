@@ -14,17 +14,25 @@ import {
 } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 
+import { CustomReminderModal } from '@/components/CustomReminderModal';
 import { ReminderTimeModal } from '@/components/ReminderTimeModal';
 import { useJapaStorage } from '@/hooks/useJapaStorage';
 import { useReminders } from '@/hooks/useReminders';
+import { useVoiceSettings } from '@/hooks/useVoiceSettings';
 import { COLORS, FONTS, RADII, SPACING } from '@/theme/tokens';
-import { REMINDER_WINDOW_ORDER, ReminderWindowId } from '@/types/reminders';
+import {
+  CustomReminderConfig,
+  REMINDER_WINDOW_ORDER,
+  ReminderWindowId,
+} from '@/types/reminders';
 import { triggerSelectionHaptic } from '@/utils/haptics';
 import {
+  buildCustomReminderMessage,
   buildReminderMessage,
   formatReminderTime,
   getNextScheduledWindow,
 } from '@/utils/reminders';
+import { speakHareKrishnaReminder } from '@/utils/speech';
 
 const WINDOW_ICONS: Record<ReminderWindowId, keyof typeof Ionicons.glyphMap> = {
   morning: 'sunny-outline',
@@ -32,6 +40,10 @@ const WINDOW_ICONS: Record<ReminderWindowId, keyof typeof Ionicons.glyphMap> = {
   evening: 'cloudy-night-outline',
   night: 'moon-outline',
 };
+
+type TimeEditTarget =
+  | { kind: 'default'; id: ReminderWindowId; label: string; hour: number; minute: number }
+  | { kind: 'custom'; id: string; label: string; hour: number; minute: number };
 
 export default function RemindersScreen() {
   const { completedRoundsToday, dailyGoal, stats } = useJapaStorage();
@@ -42,10 +54,20 @@ export default function RemindersScreen() {
     setMasterEnabled,
     toggleWindow,
     updateWindowTime,
+    addCustomReminder,
+    toggleCustomReminder,
+    updateCustomReminderTime,
+    updateCustomReminder,
+    deleteCustomReminder,
     sendTestNotification,
   } = useReminders();
+  const { isVoiceMuted } = useVoiceSettings();
 
-  const [editingWindowId, setEditingWindowId] = useState<ReminderWindowId | null>(null);
+  const [timeEditTarget, setTimeEditTarget] = useState<TimeEditTarget | null>(null);
+  const [customModalMode, setCustomModalMode] = useState<'create' | 'edit' | null>(null);
+  const [editingCustomReminder, setEditingCustomReminder] =
+    useState<CustomReminderConfig | null>(null);
+
   const [testFeedback, setTestFeedback] = useState<{ ok: boolean; text: string } | null>(
     null
   );
@@ -67,13 +89,13 @@ export default function RemindersScreen() {
     }
     if (nextWindowInfo) {
       const timeLabel = formatReminderTime(
-        nextWindowInfo.window.hour,
-        nextWindowInfo.window.minute
+        nextWindowInfo.hour,
+        nextWindowInfo.minute
       );
       const dayLabel = nextWindowInfo.isToday ? 'today' : 'tomorrow';
-      return `${completedRoundsToday} of ${dailyGoal} rounds done today — next gentle reminder set for ${timeLabel} (${dayLabel}).`;
+      return `${completedRoundsToday} of ${dailyGoal} rounds done today — next gentle reminder (${nextWindowInfo.label}) set for ${timeLabel} (${dayLabel}).`;
     }
-    return 'All 4 reminder windows are currently turned off.';
+    return 'All reminder windows are currently turned off.';
   }, [goalMetToday, settings.masterEnabled, nextWindowInfo, completedRoundsToday, dailyGoal]);
 
   const handleBack = () => {
@@ -95,11 +117,25 @@ export default function RemindersScreen() {
     toggleWindow(id, nextVal);
   };
 
+  const handleCustomToggle = (id: string, nextVal: boolean) => {
+    triggerSelectionHaptic();
+    toggleCustomReminder(id, nextVal);
+  };
+
+  const handleDeleteCustom = (id: string) => {
+    triggerSelectionHaptic();
+    deleteCustomReminder(id);
+  };
+
   const handleTestNotification = async () => {
     if (isSendingTest) return;
     triggerSelectionHaptic();
     setIsSendingTest(true);
     setTestFeedback(null);
+
+    if (!isVoiceMuted) {
+      speakHareKrishnaReminder().catch(() => {});
+    }
 
     const res = await sendTestNotification();
     setIsSendingTest(false);
@@ -107,7 +143,14 @@ export default function RemindersScreen() {
     if (res.ok) {
       setTestFeedback({
         ok: true,
-        text: 'Test notification scheduled! It will appear in 3 seconds.',
+        text: 'Test "Hare Krishna" notification scheduled! It will appear in 3 seconds.',
+      });
+    } else if (Platform.OS === 'web') {
+      setTestFeedback({
+        ok: true,
+        text: isVoiceMuted
+          ? 'Voice cues are muted. Unmute in the menu drawer to preview "Hare Krishna" audio.'
+          : 'Spoke "Hare Krishna" preview! Scheduled push alerts deliver on iOS and Android.',
       });
     } else {
       setTestFeedback({
@@ -124,8 +167,6 @@ export default function RemindersScreen() {
       </SafeAreaView>
     );
   }
-
-  const editingWindow = editingWindowId ? settings.windows[editingWindowId] : null;
 
   return (
     <SafeAreaView style={styles.safeArea} edges={['top', 'bottom', 'left', 'right']}>
@@ -186,7 +227,7 @@ export default function RemindersScreen() {
             <View style={styles.masterTextCol}>
               <Text style={styles.masterTitle}>Time-Aware Reminders</Text>
               <Text style={styles.masterSubtitle}>
-                Gentle nudges that adapt to your daily progress and pause once your goal is met.
+                Gentle &ldquo;Hare Krishna&rdquo; nudges that adapt to your daily progress and pause once your goal is met.
               </Text>
             </View>
             <Switch
@@ -220,7 +261,7 @@ export default function RemindersScreen() {
             </Text>
           </View>
 
-          {/* 4 Time Window Cards */}
+          {/* 4 Default Time Window Cards */}
           <View style={styles.windowsList}>
             {REMINDER_WINDOW_ORDER.map((id) => {
               const win = settings.windows[id];
@@ -271,7 +312,13 @@ export default function RemindersScreen() {
                     <Pressable
                       onPress={() => {
                         triggerSelectionHaptic();
-                        setEditingWindowId(id);
+                        setTimeEditTarget({
+                          kind: 'default',
+                          id,
+                          label: win.label,
+                          hour: win.hour,
+                          minute: win.minute,
+                        });
                       }}
                       style={({ pressed }) => [
                         styles.timeChip,
@@ -291,6 +338,161 @@ export default function RemindersScreen() {
                 </View>
               );
             })}
+          </View>
+
+          {/* Custom Reminders Section */}
+          <View style={styles.customSection}>
+            <View style={styles.customSectionHeader}>
+              <View>
+                <Text style={styles.customSectionTitle}>Custom Reminders</Text>
+                <Text style={styles.customSectionSubtitle}>
+                  Personal chanting windows tailored to your day
+                </Text>
+              </View>
+
+              <Pressable
+                onPress={() => {
+                  triggerSelectionHaptic();
+                  setEditingCustomReminder(null);
+                  setCustomModalMode('create');
+                }}
+                style={({ pressed }) => [
+                  styles.addCustomButton,
+                  pressed && styles.addCustomButtonPressed,
+                ]}
+                accessibilityRole="button"
+                accessibilityLabel="Add Custom Reminder"
+              >
+                <Ionicons name="add" size={16} color={COLORS.primary} />
+                <Text style={styles.addCustomText}>Add Custom Reminder</Text>
+              </Pressable>
+            </View>
+
+            {settings.customReminders.length === 0 ? (
+              <View style={styles.emptyCustomCard}>
+                <Ionicons name="alarm-outline" size={20} color={COLORS.textMuted} />
+                <Text style={styles.emptyCustomText}>
+                  No custom reminders yet. Add slots like &ldquo;Lunch Break Japa&rdquo; or &ldquo;Evening Walk&rdquo;.
+                </Text>
+              </View>
+            ) : (
+              <View style={styles.windowsList}>
+                {settings.customReminders.map((custom) => {
+                  const isCardActive = settings.masterEnabled && custom.enabled;
+                  const preview = buildCustomReminderMessage(
+                    custom,
+                    completedRoundsToday,
+                    dailyGoal
+                  );
+
+                  return (
+                    <View
+                      key={custom.id}
+                      style={[styles.windowCard, !isCardActive && styles.windowCardDimmed]}
+                    >
+                      <View style={styles.windowHeader}>
+                        <View style={styles.windowTitleRow}>
+                          <View
+                            style={[
+                              styles.windowIconBox,
+                              isCardActive && styles.windowIconBoxActive,
+                            ]}
+                          >
+                            <Ionicons
+                              name="alarm-outline"
+                              size={18}
+                              color={isCardActive ? COLORS.primary : COLORS.textMuted}
+                            />
+                          </View>
+                          <View style={styles.customTitleCol}>
+                            <Text style={styles.windowTitle} numberOfLines={1}>
+                              {custom.label}
+                            </Text>
+                            <Text style={styles.windowSubtitle} numberOfLines={1}>
+                              {custom.note ? custom.note : 'Custom Reminder'}
+                            </Text>
+                          </View>
+                        </View>
+
+                        <Switch
+                          value={custom.enabled}
+                          onValueChange={(val) => handleCustomToggle(custom.id, val)}
+                          disabled={!settings.masterEnabled}
+                          trackColor={{ false: COLORS.border, true: COLORS.primary }}
+                          thumbColor="#FFFFFF"
+                          accessibilityLabel={`Toggle ${custom.label} reminder`}
+                        />
+                      </View>
+
+                      <View style={styles.customControlsRow}>
+                        <Pressable
+                          onPress={() => {
+                            triggerSelectionHaptic();
+                            setTimeEditTarget({
+                              kind: 'custom',
+                              id: custom.id,
+                              label: custom.label,
+                              hour: custom.hour,
+                              minute: custom.minute,
+                            });
+                          }}
+                          style={({ pressed }) => [
+                            styles.timeChip,
+                            pressed && styles.timeChipPressed,
+                          ]}
+                          accessibilityRole="button"
+                          accessibilityLabel={`Change ${custom.label} reminder time, currently ${formatReminderTime(custom.hour, custom.minute)}`}
+                        >
+                          <Ionicons name="time-outline" size={14} color={COLORS.primary} />
+                          <Text style={styles.timeChipText}>
+                            {formatReminderTime(custom.hour, custom.minute)}
+                          </Text>
+                        </Pressable>
+
+                        <View style={styles.customIconActions}>
+                          <Pressable
+                            onPress={() => {
+                              triggerSelectionHaptic();
+                              setEditingCustomReminder(custom);
+                              setCustomModalMode('edit');
+                            }}
+                            hitSlop={6}
+                            style={({ pressed }) => [
+                              styles.iconActionBtn,
+                              pressed && styles.iconActionBtnPressed,
+                            ]}
+                            accessibilityRole="button"
+                            accessibilityLabel={`Edit ${custom.label}`}
+                          >
+                            <Ionicons
+                              name="pencil-outline"
+                              size={15}
+                              color={COLORS.textSecondary}
+                            />
+                          </Pressable>
+
+                          <Pressable
+                            onPress={() => handleDeleteCustom(custom.id)}
+                            hitSlop={6}
+                            style={({ pressed }) => [
+                              styles.iconActionBtn,
+                              styles.deleteActionBtn,
+                              pressed && styles.deleteActionBtnPressed,
+                            ]}
+                            accessibilityRole="button"
+                            accessibilityLabel={`Delete ${custom.label}`}
+                          >
+                            <Ionicons name="trash-outline" size={15} color={COLORS.danger} />
+                          </Pressable>
+                        </View>
+                      </View>
+
+                      <Text style={styles.previewCopy}>&ldquo;{preview.body}&rdquo;</Text>
+                    </View>
+                  );
+                })}
+              </View>
+            )}
           </View>
 
           {/* Test Reminder Button */}
@@ -334,14 +536,37 @@ export default function RemindersScreen() {
       </View>
 
       <ReminderTimeModal
-        visible={editingWindow !== null}
-        windowLabel={editingWindow?.label ?? ''}
-        initialHour={editingWindow?.hour ?? 6}
-        initialMinute={editingWindow?.minute ?? 0}
-        onClose={() => setEditingWindowId(null)}
+        visible={timeEditTarget !== null}
+        windowLabel={timeEditTarget?.label ?? ''}
+        initialHour={timeEditTarget?.hour ?? 6}
+        initialMinute={timeEditTarget?.minute ?? 0}
+        onClose={() => setTimeEditTarget(null)}
         onSave={(hour, minute) => {
-          if (editingWindowId) {
-            updateWindowTime(editingWindowId, hour, minute);
+          if (!timeEditTarget) return;
+          if (timeEditTarget.kind === 'default') {
+            updateWindowTime(timeEditTarget.id, hour, minute);
+          } else {
+            updateCustomReminderTime(timeEditTarget.id, hour, minute);
+          }
+        }}
+      />
+
+      <CustomReminderModal
+        visible={customModalMode !== null}
+        mode={customModalMode ?? 'create'}
+        initialLabel={editingCustomReminder?.label ?? ''}
+        initialNote={editingCustomReminder?.note ?? ''}
+        initialHour={editingCustomReminder?.hour ?? 15}
+        initialMinute={editingCustomReminder?.minute ?? 0}
+        onClose={() => {
+          setCustomModalMode(null);
+          setEditingCustomReminder(null);
+        }}
+        onSave={(data) => {
+          if (customModalMode === 'edit' && editingCustomReminder) {
+            updateCustomReminder(editingCustomReminder.id, data);
+          } else {
+            addCustomReminder(data);
           }
         }}
       />
@@ -538,6 +763,11 @@ const styles = StyleSheet.create({
     alignItems: 'center',
     gap: 10,
     flex: 1,
+    minWidth: 0,
+  },
+  customTitleCol: {
+    flex: 1,
+    minWidth: 0,
   },
   windowIconBox: {
     width: 34,
@@ -563,6 +793,36 @@ const styles = StyleSheet.create({
   windowControlsRow: {
     flexDirection: 'row',
     alignItems: 'center',
+  },
+  customControlsRow: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'space-between',
+  },
+  customIconActions: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 8,
+  },
+  iconActionBtn: {
+    width: 32,
+    height: 32,
+    borderRadius: RADII.full,
+    backgroundColor: COLORS.surface,
+    borderWidth: 1,
+    borderColor: COLORS.border,
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
+  iconActionBtnPressed: {
+    backgroundColor: COLORS.primarySoft,
+  },
+  deleteActionBtn: {
+    borderColor: COLORS.dangerSoft,
+    backgroundColor: COLORS.dangerSoft,
+  },
+  deleteActionBtnPressed: {
+    opacity: 0.78,
   },
   timeChip: {
     flexDirection: 'row',
@@ -595,6 +855,64 @@ const styles = StyleSheet.create({
     borderRadius: RADII.sm,
     paddingHorizontal: 10,
     paddingVertical: 8,
+  },
+  customSection: {
+    gap: SPACING.sm + 4,
+    marginTop: SPACING.xs,
+  },
+  customSectionHeader: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'space-between',
+    gap: SPACING.sm,
+    flexWrap: 'wrap',
+  },
+  customSectionTitle: {
+    fontFamily: FONTS.serifSemiBold,
+    fontSize: 20,
+    color: COLORS.textPrimary,
+  },
+  customSectionSubtitle: {
+    fontFamily: FONTS.sansRegular,
+    fontSize: 12,
+    color: COLORS.textSecondary,
+  },
+  addCustomButton: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 5,
+    backgroundColor: COLORS.primarySoft,
+    borderWidth: 1,
+    borderColor: COLORS.goldSoft,
+    paddingHorizontal: 12,
+    paddingVertical: 7,
+    borderRadius: RADII.full,
+  },
+  addCustomButtonPressed: {
+    backgroundColor: COLORS.goldSoft,
+  },
+  addCustomText: {
+    fontFamily: FONTS.sansSemiBold,
+    fontSize: 12,
+    color: COLORS.primary,
+  },
+  emptyCustomCard: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 10,
+    backgroundColor: COLORS.surface,
+    borderRadius: RADII.md,
+    borderWidth: 1,
+    borderStyle: 'dashed',
+    borderColor: COLORS.border,
+    padding: SPACING.md,
+  },
+  emptyCustomText: {
+    flex: 1,
+    fontFamily: FONTS.sansRegular,
+    fontSize: 12,
+    lineHeight: 17,
+    color: COLORS.textSecondary,
   },
   testButton: {
     flexDirection: 'row',

@@ -14,7 +14,7 @@ import { ResetConfirmModal } from '@/components/ResetConfirmModal';
 import { ShareSanghaModal } from '@/components/ShareSanghaModal';
 import { useAuth } from '@/hooks/useAuth';
 import { useJapaStorage } from '@/hooks/useJapaStorage';
-import { useReminders } from '@/hooks/useReminders';
+import { useVoiceSettings } from '@/hooks/useVoiceSettings';
 import { useTheme } from '@/theme/ThemeContext';
 import { SPACING } from '@/theme/tokens';
 import { formatDisplayDate } from '@/utils/date';
@@ -23,6 +23,7 @@ import {
   triggerRoundCompleteHaptic,
   triggerSelectionHaptic,
 } from '@/utils/haptics';
+import { speakHariBolCelebration } from '@/utils/speech';
 
 const CELEBRATION_DURATION_MS = 3200;
 
@@ -39,8 +40,8 @@ export default function ChantingScreen() {
     resetCurrentRound,
     setDailyGoal,
   } = useJapaStorage();
-  const { settings: reminderSettings } = useReminders();
   const { user, profile } = useAuth();
+  const { isVoiceMutedRef } = useVoiceSettings();
   const { colors } = useTheme();
 
   const greeting = useMemo(() => {
@@ -103,10 +104,13 @@ export default function ChantingScreen() {
     if (result.roundCompleted) {
       triggerRoundCompleteHaptic();
       showCelebration(result.completedRoundsToday);
+      if (!isVoiceMutedRef.current) {
+        speakHariBolCelebration().catch(() => {});
+      }
     } else {
       triggerBeadTapHaptic();
     }
-  }, [incrementBead, showCelebration]);
+  }, [incrementBead, isVoiceMutedRef, showCelebration]);
 
   const handleUndo = useCallback(() => {
     const didUndo = undoBead();
@@ -152,7 +156,6 @@ export default function ChantingScreen() {
             greeting={greeting}
             streakDays={stats.currentStreak}
             totalPoints={stats.totalPoints}
-            remindersEnabled={reminderSettings.masterEnabled}
             isSignedIn={Boolean(user)}
             onPressMenu={() => {
               triggerSelectionHaptic();
@@ -161,10 +164,6 @@ export default function ChantingScreen() {
             onPressSadhana={() => {
               triggerSelectionHaptic();
               router.push('/sadhana');
-            }}
-            onPressReminders={() => {
-              triggerSelectionHaptic();
-              router.push('/reminders');
             }}
             onPressSangha={() => {
               triggerSelectionHaptic();

@@ -10,11 +10,9 @@ interface HeaderBarProps {
   greeting?: string;
   streakDays?: number;
   totalPoints?: number;
-  remindersEnabled?: boolean;
   isSignedIn?: boolean;
   onPressMenu?: () => void;
   onPressSadhana?: () => void;
-  onPressReminders?: () => void;
   onPressSangha?: () => void;
 }
 
@@ -23,11 +21,9 @@ export function HeaderBar({
   greeting = 'Hare Krishna',
   streakDays = 0,
   totalPoints = 0,
-  remindersEnabled = false,
   isSignedIn = false,
   onPressMenu,
   onPressSadhana,
-  onPressReminders,
   onPressSangha,
 }: HeaderBarProps) {
   const { colors } = useTheme();
@@ -71,7 +67,7 @@ export function HeaderBar({
             disabled={!onPressSangha}
             hitSlop={6}
             style={({ pressed }) => [
-              styles.reminderButton,
+              styles.sanghaButton,
               {
                 backgroundColor: isSignedIn ? colors.primarySoft : colors.surface,
                 borderColor: isSignedIn ? colors.goldSoft : colors.border,
@@ -85,28 +81,6 @@ export function HeaderBar({
               name={isSignedIn ? 'people' : 'people-outline'}
               size={16}
               color={isSignedIn ? colors.primary : colors.textSecondary}
-            />
-          </Pressable>
-
-          <Pressable
-            onPress={onPressReminders}
-            disabled={!onPressReminders}
-            hitSlop={6}
-            style={({ pressed }) => [
-              styles.reminderButton,
-              {
-                backgroundColor: remindersEnabled ? colors.primarySoft : colors.surface,
-                borderColor: remindersEnabled ? colors.goldSoft : colors.border,
-              },
-              pressed && onPressReminders && { backgroundColor: colors.goldSoft },
-            ]}
-            accessibilityRole="button"
-            accessibilityLabel="Configure smart chanting reminders"
-          >
-            <Ionicons
-              name={remindersEnabled ? 'notifications' : 'notifications-outline'}
-              size={16}
-              color={remindersEnabled ? colors.primary : colors.textSecondary}
             />
           </Pressable>
 
@@ -217,7 +191,7 @@ const styles = StyleSheet.create({
     alignItems: 'center',
     gap: 6,
   },
-  reminderButton: {
+  sanghaButton: {
     width: 34,
     height: 34,
     borderRadius: RADII.full,
