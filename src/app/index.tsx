@@ -12,6 +12,7 @@ import { GoalProgress } from '@/components/GoalProgress';
 import { HeaderBar } from '@/components/HeaderBar';
 import { ResetConfirmModal } from '@/components/ResetConfirmModal';
 import { ShareSanghaModal } from '@/components/ShareSanghaModal';
+import { ThemedScreenBackground } from '@/components/ThemedScreenBackground';
 import { useAuth } from '@/hooks/useAuth';
 import { useJapaStorage } from '@/hooks/useJapaStorage';
 import { useVoiceSettings } from '@/hooks/useVoiceSettings';
@@ -127,17 +128,20 @@ export default function ChantingScreen() {
 
   if (!isLoaded) {
     return (
-      <SafeAreaView style={[styles.loadingContainer, { backgroundColor: colors.background }]}>
-        <ActivityIndicator size="large" color={colors.primary} />
-      </SafeAreaView>
+      <ThemedScreenBackground>
+        <SafeAreaView style={styles.loadingContainer}>
+          <ActivityIndicator size="large" color={colors.primary} />
+        </SafeAreaView>
+      </ThemedScreenBackground>
     );
   }
 
   return (
-    <SafeAreaView
-      style={[styles.safeArea, { backgroundColor: colors.background }]}
-      edges={['top', 'bottom', 'left', 'right']}
-    >
+    <ThemedScreenBackground>
+      <SafeAreaView
+        style={styles.safeArea}
+        edges={['top', 'bottom', 'left', 'right']}
+      >
       <View style={styles.screen}>
         <CelebrationBanner
           visible={celebrationVisible}
@@ -209,7 +213,8 @@ export default function ChantingScreen() {
         visible={drawerVisible}
         onClose={() => setDrawerVisible(false)}
       />
-    </SafeAreaView>
+      </SafeAreaView>
+    </ThemedScreenBackground>
   );
 }
 

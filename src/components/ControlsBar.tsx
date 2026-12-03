@@ -19,6 +19,17 @@ export function ControlsBar({
   onResetPress,
 }: ControlsBarProps) {
   const { colors } = useTheme();
+  const hasCoolShadow = Boolean(colors.cardShadowColor);
+  const pillBaseBg = hasCoolShadow ? colors.surfaceCard : colors.surface;
+  const pillShadow = hasCoolShadow
+    ? {
+        shadowColor: colors.cardShadowColor,
+        shadowOpacity: 0.16,
+        shadowRadius: 8,
+        shadowOffset: { width: 0, height: 4 },
+        elevation: 3,
+      }
+    : null;
 
   return (
     <View style={styles.container}>
@@ -29,9 +40,10 @@ export function ControlsBar({
           styles.button,
           {
             backgroundColor:
-              pressed && canUndo ? colors.primarySoft : colors.surface,
-            borderColor: pressed && canUndo ? colors.gold : colors.border,
+              pressed && canUndo ? colors.primarySoft : pillBaseBg,
+            borderColor: pressed && canUndo ? colors.gold : colors.cardBorder,
           },
+          pillShadow,
           !canUndo && styles.buttonDisabled,
         ]}
         accessibilityRole="button"
@@ -60,9 +72,10 @@ export function ControlsBar({
           styles.button,
           {
             backgroundColor:
-              pressed && canReset ? colors.primarySoft : colors.surface,
-            borderColor: pressed && canReset ? colors.gold : colors.border,
+              pressed && canReset ? colors.primarySoft : pillBaseBg,
+            borderColor: pressed && canReset ? colors.gold : colors.cardBorder,
           },
+          pillShadow,
           !canReset && styles.buttonDisabled,
         ]}
         accessibilityRole="button"

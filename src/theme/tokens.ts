@@ -1,20 +1,35 @@
-export type ThemeId = 'sandalwood' | 'vrindavan' | 'ekadashi';
+export type ThemeId = 'sandalwood' | 'vrindavan' | 'ekadashi' | 'tulsi-sky';
 
 export interface ThemePalette {
   background: string;
+  bgPrimary: string;
+  bgSecondary: string;
+  bgGradient?: [string, string];
   surface: string;
   surfaceElevated: string;
   surfacePressed: string;
+  surfaceCard: string;
+  surfaceRecessed: string;
   primary: string;
   primaryAccent: string;
   primarySoft: string;
+  accentPrimary: string;
+  accentSecondary: string;
   gold: string;
   goldSoft: string;
   textPrimary: string;
   textSecondary: string;
   textMuted: string;
+  textOnAccent: string;
   border: string;
   borderSubtle: string;
+  borderHairline: string;
+  cardBorder: string;
+  cardShadowColor?: string;
+  beadGradient?: [string, string, string];
+  ringTrack: string;
+  ringProgress: string;
+  ringGlow?: string;
   success: string;
   successSoft: string;
   danger: string;
@@ -34,6 +49,9 @@ export interface AppTheme {
   name: string;
   subtitle: string;
   isDark: boolean;
+  bgGradient?: [string, string];
+  beadGradient?: [string, string, string];
+  previewSwatches: [string, string, string, string];
   colors: ThemePalette;
 }
 
@@ -43,21 +61,33 @@ export const THEMES: Record<ThemeId, AppTheme> = {
     name: 'Sandalwood & Saffron',
     subtitle: 'Warm cream, sacred saffron & sandalwood',
     isDark: false,
+    previewSwatches: ['#FAF6F0', '#FFFDF9', '#D97706', '#3D2C2E'],
     colors: {
       background: '#FAF6F0',
+      bgPrimary: '#FAF6F0',
+      bgSecondary: '#F3ECE0',
       surface: '#F3ECE0',
       surfaceElevated: '#FFFDF9',
       surfacePressed: '#F6EFE3',
+      surfaceCard: '#FFFDF9',
+      surfaceRecessed: '#F3ECE0',
       primary: '#D97706',
       primaryAccent: '#E07A5F',
       primarySoft: '#FDECD6',
+      accentPrimary: '#D97706',
+      accentSecondary: '#C59B43',
       gold: '#C59B43',
       goldSoft: '#EFE3C6',
       textPrimary: '#3D2C2E',
       textSecondary: '#745E5A',
       textMuted: '#9B8780',
+      textOnAccent: '#FFFFFF',
       border: '#E6DAC7',
       borderSubtle: '#EFE6D8',
+      borderHairline: '#EFE6D8',
+      cardBorder: '#E6DAC7',
+      ringTrack: '#EFE6D8',
+      ringProgress: '#D97706',
       success: '#4D7C5B',
       successSoft: '#E7F0EA',
       danger: '#B64B3A',
@@ -77,21 +107,33 @@ export const THEMES: Record<ThemeId, AppTheme> = {
     name: 'Vrindavan Dawn',
     subtitle: 'Soft lotus blush, rose & deep plum',
     isDark: false,
+    previewSwatches: ['#FDF8F6', '#FFFBFC', '#BE185D', '#3B1D2A'],
     colors: {
       background: '#FDF8F6',
+      bgPrimary: '#FDF8F6',
+      bgSecondary: '#F7ECEE',
       surface: '#F7ECEE',
       surfaceElevated: '#FFFBFC',
       surfacePressed: '#F3E3E7',
+      surfaceCard: '#FFFBFC',
+      surfaceRecessed: '#F7ECEE',
       primary: '#BE185D',
       primaryAccent: '#DB2777',
       primarySoft: '#FCE7F3',
+      accentPrimary: '#BE185D',
+      accentSecondary: '#B7794B',
       gold: '#B7794B',
       goldSoft: '#F3DFD7',
       textPrimary: '#3B1D2A',
       textSecondary: '#6F4959',
       textMuted: '#9B7A88',
+      textOnAccent: '#FFFFFF',
       border: '#EAD4DC',
       borderSubtle: '#F2E3E8',
+      borderHairline: '#F2E3E8',
+      cardBorder: '#EAD4DC',
+      ringTrack: '#F2E3E8',
+      ringProgress: '#BE185D',
       success: '#3F7A5A',
       successSoft: '#E6F2EB',
       danger: '#B93848',
@@ -111,21 +153,33 @@ export const THEMES: Record<ThemeId, AppTheme> = {
     name: 'Ekadashi Night',
     subtitle: 'Deep charcoal-indigo, marigold & ivory',
     isDark: true,
+    previewSwatches: ['#141218', '#26222E', '#F59E0B', '#F5EFE6'],
     colors: {
       background: '#141218',
+      bgPrimary: '#141218',
+      bgSecondary: '#1E1B24',
       surface: '#1E1B24',
       surfaceElevated: '#26222E',
       surfacePressed: '#2F2A38',
+      surfaceCard: '#26222E',
+      surfaceRecessed: '#1E1B24',
       primary: '#F59E0B',
       primaryAccent: '#FBBF24',
       primarySoft: 'rgba(245, 158, 11, 0.16)',
+      accentPrimary: '#F59E0B',
+      accentSecondary: '#D4A853',
       gold: '#D4A853',
       goldSoft: 'rgba(212, 168, 83, 0.22)',
       textPrimary: '#F5EFE6',
       textSecondary: '#C4B9AD',
       textMuted: '#8E847C',
+      textOnAccent: '#141218',
       border: '#353040',
       borderSubtle: '#2A2634',
+      borderHairline: '#2A2634',
+      cardBorder: '#353040',
+      ringTrack: '#2A2634',
+      ringProgress: '#F59E0B',
       success: '#5FA878',
       successSoft: 'rgba(95, 168, 120, 0.18)',
       danger: '#E06C65',
@@ -140,9 +194,67 @@ export const THEMES: Record<ThemeId, AppTheme> = {
       },
     },
   },
+  'tulsi-sky': {
+    id: 'tulsi-sky',
+    name: 'Serene Tulsi & Sky Cotton',
+    subtitle:
+      'Pale creamy tulsi wood beads & sakshi knots resting on a soft powder-blue cotton pouch',
+    isDark: false,
+    bgGradient: ['#D6E9F8', '#B5D6F0'],
+    beadGradient: ['#F3E7D4', '#D4BD9E', '#B59978'],
+    previewSwatches: ['#D6E9F8', '#FAF8F3', '#D4BD9E', '#5A3E26'],
+    colors: {
+      background: '#D6E9F8',
+      bgPrimary: '#D6E9F8',
+      bgSecondary: '#B5D6F0',
+      bgGradient: ['#D6E9F8', '#B5D6F0'],
+      surface: '#EFECE3',
+      surfaceElevated: '#FAF8F3',
+      surfacePressed: '#E8DFD1',
+      surfaceCard: '#FAF8F3',
+      surfaceRecessed: '#EFECE3',
+      primary: '#5A3E26',
+      primaryAccent: '#8D6B4A',
+      primarySoft: 'rgba(90, 62, 38, 0.12)',
+      accentPrimary: '#5A3E26',
+      accentSecondary: '#8D6B4A',
+      gold: '#8D6B4A',
+      goldSoft: 'rgba(141, 107, 74, 0.24)',
+      textPrimary: '#2E2016',
+      textSecondary: '#6A5C50',
+      textMuted: '#7C9DBB',
+      textOnAccent: '#FAF8F3',
+      border: '#B5D6F0',
+      borderSubtle: 'rgba(124, 157, 187, 0.30)',
+      borderHairline: 'rgba(124, 157, 187, 0.30)',
+      cardBorder: '#B5D6F0',
+      cardShadowColor: '#7C9DBB',
+      beadGradient: ['#F3E7D4', '#D4BD9E', '#B59978'],
+      ringTrack: '#9ABDE0',
+      ringProgress: '#FAF8F3',
+      ringGlow: 'rgba(255, 255, 255, 0.85)',
+      success: '#3E6B52',
+      successSoft: '#E3EFE7',
+      danger: '#A6443A',
+      dangerSoft: '#F8E6E4',
+      overlay: 'rgba(46, 32, 22, 0.42)',
+      heatmap: {
+        0: '#EFECE3',
+        1: '#D4BD9E',
+        2: '#B59978',
+        3: '#8D6B4A',
+        4: '#5A3E26',
+      },
+    },
+  },
 };
 
-export const THEME_ORDER: ThemeId[] = ['sandalwood', 'vrindavan', 'ekadashi'];
+export const THEME_ORDER: ThemeId[] = [
+  'sandalwood',
+  'vrindavan',
+  'ekadashi',
+  'tulsi-sky',
+];
 
 export const COLORS = THEMES.sandalwood.colors;
 export const HEATMAP_COLORS = THEMES.sandalwood.colors.heatmap;

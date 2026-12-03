@@ -22,8 +22,10 @@ export function HeaderBar({
   onPressMenu,
   onPressSadhana,
 }: HeaderBarProps) {
-  const { colors } = useTheme();
+  const { theme, colors } = useTheme();
   const streakLabel = streakDays === 1 ? '1 Day' : `${streakDays} Days`;
+  const isTulsiSky = theme.id === 'tulsi-sky';
+  const hasCoolShadow = Boolean(colors.cardShadowColor);
 
   return (
     <View style={styles.container}>
@@ -36,8 +38,15 @@ export function HeaderBar({
             style={({ pressed }) => [
               styles.menuButton,
               {
-                backgroundColor: colors.surface,
-                borderColor: colors.border,
+                backgroundColor: isTulsiSky ? colors.surfaceCard : colors.surface,
+                borderColor: colors.cardBorder,
+              },
+              hasCoolShadow && {
+                shadowColor: colors.cardShadowColor,
+                shadowOpacity: 0.16,
+                shadowRadius: 8,
+                shadowOffset: { width: 0, height: 4 },
+                elevation: 3,
               },
               pressed && onPressMenu && { backgroundColor: colors.primarySoft },
             ]}
@@ -48,7 +57,13 @@ export function HeaderBar({
           </Pressable>
 
           <View style={styles.dateColumn}>
-            <Text style={[styles.eyebrow, { color: colors.gold }]} numberOfLines={1}>
+            <Text
+              style={[
+                styles.eyebrow,
+                { color: isTulsiSky ? colors.accentPrimary : colors.gold },
+              ]}
+              numberOfLines={1}
+            >
               {greeting}
             </Text>
             <Text
@@ -69,10 +84,24 @@ export function HeaderBar({
           style={({ pressed }) => [
             styles.sadhanaPill,
             {
-              backgroundColor: colors.primarySoft,
-              borderColor: colors.goldSoft,
+              backgroundColor: isTulsiSky
+                ? colors.accentPrimary
+                : colors.primarySoft,
+              borderColor: isTulsiSky ? colors.accentSecondary : colors.goldSoft,
             },
-            pressed && onPressSadhana && { backgroundColor: colors.goldSoft },
+            hasCoolShadow && {
+              shadowColor: colors.cardShadowColor,
+              shadowOpacity: 0.2,
+              shadowRadius: 8,
+              shadowOffset: { width: 0, height: 4 },
+              elevation: 3,
+            },
+            pressed &&
+              onPressSadhana && {
+                backgroundColor: isTulsiSky
+                  ? colors.accentSecondary
+                  : colors.goldSoft,
+              },
           ]}
           accessibilityRole="button"
           accessibilityLabel={`Open Sadhana Log. Current streak: ${streakLabel}, ${totalPoints} points`}
@@ -81,18 +110,47 @@ export function HeaderBar({
             <Ionicons
               name="flame"
               size={14}
-              color={streakDays > 0 ? colors.primary : colors.textMuted}
+              color={
+                isTulsiSky
+                  ? '#F3E7D4'
+                  : streakDays > 0
+                    ? colors.primary
+                    : colors.textMuted
+              }
             />
-            <Text style={[styles.streakText, { color: colors.textPrimary }]}>
+            <Text
+              style={[
+                styles.streakText,
+                { color: isTulsiSky ? colors.textOnAccent : colors.textPrimary },
+              ]}
+            >
               {streakLabel}
             </Text>
           </View>
 
-          <View style={[styles.pillDivider, { backgroundColor: colors.goldSoft }]} />
+          <View
+            style={[
+              styles.pillDivider,
+              {
+                backgroundColor: isTulsiSky
+                  ? 'rgba(250, 248, 243, 0.28)'
+                  : colors.goldSoft,
+              },
+            ]}
+          />
 
           <View style={styles.pillSegment}>
-            <Ionicons name="sparkles" size={13} color={colors.gold} />
-            <Text style={[styles.pointsText, { color: colors.textSecondary }]}>
+            <Ionicons
+              name="sparkles"
+              size={13}
+              color={isTulsiSky ? '#D4BD9E' : colors.gold}
+            />
+            <Text
+              style={[
+                styles.pointsText,
+                { color: isTulsiSky ? colors.textOnAccent : colors.textSecondary },
+              ]}
+            >
               {totalPoints}
             </Text>
           </View>
@@ -103,8 +161,16 @@ export function HeaderBar({
         style={[
           styles.mantraCard,
           {
-            backgroundColor: colors.surface,
-            borderColor: colors.borderSubtle,
+            backgroundColor: hasCoolShadow ? colors.surfaceCard : colors.surface,
+            borderColor: hasCoolShadow ? colors.cardBorder : colors.borderSubtle,
+            borderRadius: hasCoolShadow ? 20 : RADII.md,
+          },
+          hasCoolShadow && {
+            shadowColor: colors.cardShadowColor,
+            shadowOpacity: 0.18,
+            shadowRadius: 12,
+            shadowOffset: { width: 0, height: 8 },
+            elevation: 4,
           },
         ]}
       >
@@ -194,7 +260,6 @@ const styles = StyleSheet.create({
     fontVariant: ['tabular-nums'],
   },
   mantraCard: {
-    borderRadius: RADII.md,
     borderWidth: 1,
     paddingVertical: SPACING.sm + 4,
     paddingHorizontal: SPACING.md,

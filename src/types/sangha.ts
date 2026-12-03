@@ -34,3 +34,18 @@ export interface SanghaFeedResult {
   posts: SanghaPost[];
   collectiveRoundsToday: number;
 }
+
+export interface AdminUserRecord {
+  user_id: string;
+  email: string;
+  display_name: string;
+  avatar_seed: string;
+  current_streak: number;
+  longest_streak: number;
+  total_rounds: number;
+  total_points: number;
+  is_sadhana_public: boolean;
+  created_at: string;
+  last_sign_in_at: string | null;
+  updated_at: string;
+}

@@ -1,4 +1,4 @@
-import React, { useMemo, useState } from 'react';
+import React, { useId, useMemo, useState } from 'react';
 import {
   Animated,
   Platform,
@@ -8,7 +8,7 @@ import {
   View,
   useWindowDimensions,
 } from 'react-native';
-import Svg, { Circle } from 'react-native-svg';
+import Svg, { Circle, Defs, RadialGradient, Stop } from 'react-native-svg';
 
 import { useTheme } from '@/theme/ThemeContext';
 import { FONTS, SPACING } from '@/theme/tokens';
@@ -30,8 +30,10 @@ export function BeadCounter({
   onPressBead,
   disabled = false,
 }: BeadCounterProps) {
-  const { colors } = useTheme();
+  const { theme, colors } = useTheme();
   const { width, height } = useWindowDimensions();
+  const reactId = useId();
+  const beadGradientId = `tulsiBead_${reactId.replace(/[^a-zA-Z0-9_-]/g, '')}`;
 
   // Scale cleanly across compact and larger phones while staying well-proportioned.
   const outerSize = useMemo(() => {
@@ -47,6 +49,9 @@ export function BeadCounter({
   const progress = Math.min(1, Math.max(0, currentBeads / totalBeads));
   const strokeDashoffset = circumference * (1 - progress);
   const innerSize = outerSize - strokeWidth * 2 - 36;
+
+  const hasBeadGradient = Boolean(theme.beadGradient);
+  const beadGradientColors = theme.beadGradient;
 
   // Subtle decorative mala bead dots around the outer track
   const markerDots = useMemo(() => {
@@ -119,7 +124,7 @@ export function BeadCounter({
               width: innerSize,
               height: innerSize,
               borderRadius: innerSize / 2,
-              borderColor: colors.primaryAccent,
+              borderColor: colors.ringGlow ?? colors.primaryAccent,
               opacity: rippleOpacity,
               transform: [{ scale: rippleScale }],
             },
@@ -132,8 +137,16 @@ export function BeadCounter({
               key={dot.key}
               cx={dot.cx}
               cy={dot.cy}
-              r={dot.isQuarter ? 2.4 : 1.5}
-              fill={dot.isQuarter ? colors.gold : colors.border}
+              r={dot.isQuarter ? 2.6 : 1.6}
+              fill={
+                dot.isQuarter
+                  ? hasBeadGradient
+                    ? colors.accentSecondary
+                    : colors.gold
+                  : hasBeadGradient
+                    ? colors.ringGlow ?? colors.border
+                    : colors.border
+              }
             />
           ))}
 
@@ -142,10 +155,27 @@ export function BeadCounter({
             cx={center}
             cy={center}
             r={ringRadius}
-            stroke={colors.borderSubtle}
+            stroke={colors.ringTrack}
             strokeWidth={strokeWidth}
             fill="none"
           />
+
+          {/* Outer silk/pearl luster glow for active progress arc */}
+          {currentBeads > 0 && colors.ringGlow ? (
+            <Circle
+              cx={center}
+              cy={center}
+              r={ringRadius}
+              stroke={colors.ringGlow}
+              strokeWidth={strokeWidth + 6}
+              strokeDasharray={`${circumference} ${circumference}`}
+              strokeDashoffset={strokeDashoffset}
+              strokeLinecap="round"
+              transform={`rotate(-90 ${center} ${center})`}
+              opacity={0.7}
+              fill="none"
+            />
+          ) : null}
 
           {/* Active bead progress arc */}
           {currentBeads > 0 ? (
@@ -153,7 +183,7 @@ export function BeadCounter({
               cx={center}
               cy={center}
               r={ringRadius}
-              stroke={colors.primary}
+              stroke={colors.ringProgress}
               strokeWidth={strokeWidth}
               strokeDasharray={`${circumference} ${circumference}`}
               strokeDashoffset={strokeDashoffset}
@@ -176,17 +206,48 @@ export function BeadCounter({
                 width: innerSize,
                 height: innerSize,
                 borderRadius: innerSize / 2,
-                backgroundColor: pressed
-                  ? colors.surfacePressed
-                  : colors.surfaceElevated,
-                borderColor: colors.goldSoft,
-                shadowColor: colors.textPrimary,
+                backgroundColor: hasBeadGradient
+                  ? beadGradientColors?.[1]
+                  : pressed
+                    ? colors.surfacePressed
+                    : colors.surfaceElevated,
+                borderColor: hasBeadGradient
+                  ? colors.borderHairline
+                  : colors.goldSoft,
+                shadowColor: colors.cardShadowColor ?? colors.textPrimary,
+                shadowOpacity: hasBeadGradient ? 0.24 : 0.08,
+                shadowRadius: hasBeadGradient ? 16 : 18,
               },
             ]}
             accessibilityRole="button"
             accessibilityLabel="Japa bead counter. Tap to count one bead."
             accessibilityValue={{ min: 0, max: totalBeads, now: currentBeads }}
           >
+            {beadGradientColors ? (
+              <Svg
+                width={innerSize}
+                height={innerSize}
+                viewBox="0 0 200 200"
+                style={StyleSheet.absoluteFill}
+              >
+                <Defs>
+                  <RadialGradient
+                    id={beadGradientId}
+                    cx="38%"
+                    cy="32%"
+                    r="72%"
+                    fx="35%"
+                    fy="28%"
+                  >
+                    <Stop offset="0%" stopColor={beadGradientColors[0]} />
+                    <Stop offset="58%" stopColor={beadGradientColors[1]} />
+                    <Stop offset="100%" stopColor={beadGradientColors[2]} />
+                  </RadialGradient>
+                </Defs>
+                <Circle cx={100} cy={100} r={100} fill={`url(#${beadGradientId})`} />
+              </Svg>
+            ) : null}
+
             <View
               style={[
                 styles.innerHalo,
@@ -194,7 +255,9 @@ export function BeadCounter({
                   width: innerSize - 18,
                   height: innerSize - 18,
                   borderRadius: (innerSize - 18) / 2,
-                  borderColor: colors.borderSubtle,
+                  borderColor: hasBeadGradient
+                    ? 'rgba(255, 255, 255, 0.45)'
+                    : colors.borderSubtle,
                 },
               ]}
             >
@@ -204,7 +267,14 @@ export function BeadCounter({
               <Text style={[styles.beadDenominator, { color: colors.textSecondary }]}>
                 {`/ ${totalBeads}`}
               </Text>
-              <Text style={[styles.tapHint, { color: colors.gold }]}>Tap bead</Text>
+              <Text
+                style={[
+                  styles.tapHint,
+                  { color: hasBeadGradient ? colors.accentPrimary : colors.gold },
+                ]}
+              >
+                Tap bead
+              </Text>
             </View>
           </Pressable>
         </Animated.View>
@@ -233,9 +303,8 @@ const styles = StyleSheet.create({
     borderWidth: 1.5,
     alignItems: 'center',
     justifyContent: 'center',
+    overflow: 'hidden',
     shadowOffset: { width: 0, height: 8 },
-    shadowOpacity: 0.08,
-    shadowRadius: 18,
     elevation: 6,
   },
   innerHalo: {

@@ -14,6 +14,7 @@ import { SafeAreaView } from 'react-native-safe-area-context';
 
 import { DevoteeAvatar } from '@/components/DevoteeAvatar';
 import { PublicSadhanaModal } from '@/components/PublicSadhanaModal';
+import { ThemedScreenBackground } from '@/components/ThemedScreenBackground';
 import { useAuth } from '@/hooks/useAuth';
 import { useTheme } from '@/theme/ThemeContext';
 import { FONTS, RADII, SPACING } from '@/theme/tokens';
@@ -119,10 +120,11 @@ export default function LeaderboardScreen() {
   };
 
   return (
-    <SafeAreaView
-      style={[styles.safeArea, { backgroundColor: colors.background }]}
-      edges={['top', 'bottom', 'left', 'right']}
-    >
+    <ThemedScreenBackground>
+      <SafeAreaView
+        style={styles.safeArea}
+        edges={['top', 'bottom', 'left', 'right']}
+      >
       <View style={styles.container}>
         <View style={styles.topBar}>
           <Pressable
@@ -377,7 +379,8 @@ export default function LeaderboardScreen() {
         targetAvatarSeed={inspectTarget?.avatarSeed}
         onClose={() => setInspectTarget(null)}
       />
-    </SafeAreaView>
+      </SafeAreaView>
+    </ThemedScreenBackground>
   );
 }
 

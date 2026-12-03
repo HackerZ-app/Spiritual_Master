@@ -6,6 +6,7 @@ import {
   Modal,
   Platform,
   Pressable,
+  ScrollView,
   StyleSheet,
   Text,
   View,
@@ -18,6 +19,7 @@ import { useJapaStorage } from '@/hooks/useJapaStorage';
 import { useVoiceSettings } from '@/hooks/useVoiceSettings';
 import { useTheme } from '@/theme/ThemeContext';
 import { FONTS, RADII, SPACING } from '@/theme/tokens';
+import { isAdminUser } from '@/utils/admin';
 import { triggerSelectionHaptic } from '@/utils/haptics';
 
 interface AppDrawerProps {
@@ -30,7 +32,14 @@ const USE_NATIVE_DRIVER = Platform.OS !== 'web';
 
 interface NavItem {
   label: string;
-  route: '/account' | '/sangha' | '/leaderboard' | '/reminders' | '/theme' | '/sadhana';
+  route:
+    | '/account'
+    | '/sangha'
+    | '/leaderboard'
+    | '/reminders'
+    | '/theme'
+    | '/sadhana'
+    | '/admin';
   icon: keyof typeof Ionicons.glyphMap;
   subtitle?: string;
 }
@@ -111,6 +120,7 @@ export function AppDrawer({ visible, onClose }: AppDrawerProps) {
 
   const streakLabel =
     stats.currentStreak === 1 ? '1 Day' : `${stats.currentStreak} Days`;
+  const showAdmin = isAdminUser(user?.email);
 
   return (
     <Modal
@@ -215,8 +225,12 @@ export function AppDrawer({ visible, onClose }: AppDrawerProps) {
             </View>
           </View>
 
-          {/* 5 Navigation Items */}
-          <View style={styles.navList}>
+          {/* Navigation Items */}
+          <ScrollView
+            style={styles.navScroll}
+            contentContainerStyle={styles.navList}
+            showsVerticalScrollIndicator={false}
+          >
             {navItems.map((item) => {
               const isActive = pathname === item.route;
               return (
@@ -278,7 +292,79 @@ export function AppDrawer({ visible, onClose }: AppDrawerProps) {
                 </Pressable>
               );
             })}
-          </View>
+
+            {showAdmin ? (
+              <View
+                style={[styles.adminSection, { borderTopColor: colors.borderSubtle }]}
+              >
+                <Pressable
+                  onPress={() => handleNavigate('/admin')}
+                  style={({ pressed }) => [
+                    styles.navItem,
+                    pathname === '/admin' && {
+                      backgroundColor: colors.primarySoft,
+                      borderColor: colors.goldSoft,
+                    },
+                    pressed && pathname !== '/admin' && { backgroundColor: colors.surface },
+                  ]}
+                  accessibilityRole="button"
+                  accessibilityLabel="Admin Dashboard"
+                >
+                  <View
+                    style={[
+                      styles.navIconBox,
+                      {
+                        backgroundColor:
+                          pathname === '/admin'
+                            ? colors.surfaceElevated
+                            : colors.primarySoft,
+                      },
+                    ]}
+                  >
+                    <Ionicons
+                      name="shield-checkmark-outline"
+                      size={18}
+                      color={colors.primary}
+                    />
+                  </View>
+
+                  <View style={styles.navTextCol}>
+                    <Text
+                      style={[
+                        styles.navLabel,
+                        {
+                          color:
+                            pathname === '/admin' ? colors.primary : colors.textPrimary,
+                        },
+                      ]}
+                    >
+                      Admin
+                    </Text>
+                  </View>
+
+                  <View
+                    style={[
+                      styles.adminPill,
+                      {
+                        backgroundColor: colors.primarySoft,
+                        borderColor: colors.goldSoft,
+                      },
+                    ]}
+                  >
+                    <Text style={[styles.adminPillText, { color: colors.primary }]}>
+                      Admin
+                    </Text>
+                  </View>
+
+                  <Ionicons
+                    name="chevron-forward"
+                    size={16}
+                    color={pathname === '/admin' ? colors.primary : colors.textMuted}
+                  />
+                </Pressable>
+              </View>
+            ) : null}
+          </ScrollView>
 
           {/* Voice Cues Mute/Unmute Toggle */}
           <Pressable
@@ -439,9 +525,28 @@ const styles = StyleSheet.create({
     fontFamily: FONTS.sansSemiBold,
     fontSize: 11,
   },
-  navList: {
+  navScroll: {
     flex: 1,
-    gap: 6,
+  },
+  navList: {
+    gap: 5,
+    paddingBottom: 4,
+  },
+  adminSection: {
+    marginTop: 6,
+    paddingTop: 8,
+    borderTopWidth: 1,
+  },
+  adminPill: {
+    borderWidth: 1,
+    paddingHorizontal: 8,
+    paddingVertical: 2,
+    borderRadius: RADII.full,
+  },
+  adminPillText: {
+    fontFamily: FONTS.sansSemiBold,
+    fontSize: 10,
+    letterSpacing: 0.3,
   },
   navItem: {
     flexDirection: 'row',

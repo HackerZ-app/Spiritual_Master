@@ -1,5 +1,6 @@
 import { DailyRecord, SadhanaStats } from '@/types/japa';
 import {
+  AdminUserRecord,
   PublicDevoteeSadhana,
   SanghaFeedResult,
   SanghaPost,
@@ -504,4 +505,32 @@ export async function fetchLeaderboard(
   }
 
   return list;
+}
+
+export async function fetchAdminUsers(): Promise<AdminUserRecord[]> {
+  if (!supabase) {
+    throw new Error('Supabase is not configured in .env yet.');
+  }
+
+  const { data, error } = await supabase.rpc('get_admin_users');
+
+  if (error) {
+    throw new Error(error.message);
+  }
+
+  const rows = (data ?? []) as Partial<AdminUserRecord>[];
+  return rows.map((row) => ({
+    user_id: String(row.user_id ?? ''),
+    email: String(row.email ?? ''),
+    display_name: String(row.display_name ?? 'Sadhaka'),
+    avatar_seed: String(row.avatar_seed ?? ''),
+    current_streak: Number(row.current_streak ?? 0),
+    longest_streak: Number(row.longest_streak ?? 0),
+    total_rounds: Number(row.total_rounds ?? 0),
+    total_points: Number(row.total_points ?? 0),
+    is_sadhana_public: Boolean(row.is_sadhana_public),
+    created_at: String(row.created_at ?? ''),
+    last_sign_in_at: row.last_sign_in_at ? String(row.last_sign_in_at) : null,
+    updated_at: String(row.updated_at ?? row.created_at ?? ''),
+  }));
 }

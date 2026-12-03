@@ -272,3 +272,57 @@ $$;
 
 grant execute on function public.cleanup_expired_sangha_posts() to anon, authenticated;
 grant execute on function public.toggle_haribol(uuid) to authenticated;
+
+-- ============================================================================
+-- Admin Dashboard RPC (strictly restricted to tarunkarma98@gmail.com)
+-- ============================================================================
+
+create or replace function public.get_admin_users()
+returns table (
+  user_id uuid,
+  email text,
+  display_name text,
+  avatar_seed text,
+  current_streak int,
+  longest_streak int,
+  total_rounds int,
+  total_points int,
+  is_sadhana_public boolean,
+  created_at timestamptz,
+  last_sign_in_at timestamptz,
+  updated_at timestamptz
+)
+language plpgsql
+security definer
+set search_path = public, auth
+as $$
+declare
+  caller_email text;
+begin
+  caller_email := lower(trim(coalesce(auth.jwt() ->> 'email', '')));
+  if caller_email <> 'tarunkarma98@gmail.com' then
+    raise exception 'Admin access required';
+  end if;
+
+  return query
+  select
+    u.id as user_id,
+    coalesce(u.email, '')::text as email,
+    coalesce(p.display_name, split_part(coalesce(u.email, 'Sadhaka'), '@', 1))::text as display_name,
+    coalesce(p.avatar_seed, '')::text as avatar_seed,
+    coalesce(p.current_streak, 0)::int as current_streak,
+    coalesce(p.longest_streak, 0)::int as longest_streak,
+    coalesce(p.total_rounds, 0)::int as total_rounds,
+    coalesce(p.total_points, 0)::int as total_points,
+    coalesce(p.is_sadhana_public, false) as is_sadhana_public,
+    u.created_at,
+    u.last_sign_in_at,
+    coalesce(p.updated_at, u.created_at) as updated_at
+  from auth.users u
+  left join public.profiles p on p.id = u.id
+  order by u.created_at desc;
+end;
+$$;
+
+revoke all on function public.get_admin_users() from public;
+grant execute on function public.get_admin_users() to authenticated;

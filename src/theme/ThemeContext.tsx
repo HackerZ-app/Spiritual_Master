@@ -15,7 +15,12 @@ interface ThemeContextValue {
 const ThemeContext = createContext<ThemeContextValue | null>(null);
 
 function isValidThemeId(val: unknown): val is ThemeId {
-  return val === 'sandalwood' || val === 'vrindavan' || val === 'ekadashi';
+  return (
+    val === 'sandalwood' ||
+    val === 'vrindavan' ||
+    val === 'ekadashi' ||
+    val === 'tulsi-sky'
+  );
 }
 
 export function ThemeProvider({ children }: { children: React.ReactNode }) {
