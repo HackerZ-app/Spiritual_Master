@@ -1,17 +1,26 @@
 {
   "expo": {
-    "name": "Japa",
-    "slug": "japa-chanting",
-    "scheme": "japa-chanting",
+    "name": "Harinam Japa",
+    "slug": "harinam-japa",
+    "scheme": "harinam-japa",
     "version": "1.0.0",
     "orientation": "portrait",
     "icon": "./assets/icon.png",
     "userInterfaceStyle": "light",
     "backgroundColor": "#FAF6F0",
+    "runtimeVersion": {
+      "policy": "appVersion"
+    },
     "ios": {
-      "supportsTablet": true
+      "supportsTablet": true,
+      "bundleIdentifier": "com.tarunkarma.harinamjapa"
     },
     "android": {
+      "package": "com.tarunkarma.harinamjapa",
+      "permissions": [
+        "VIBRATE",
+        "POST_NOTIFICATIONS"
+      ],
       "adaptiveIcon": {
         "backgroundColor": "#E6F4FE",
         "foregroundImage": "./assets/android-icon-foreground.png",
@@ -33,6 +42,20 @@
           "color": "#D97706"
         }
       ]
-    ]
+    ],
+    "extra": {
+      "router": {
+        "asyncRoutes": {
+          "web": true
+        }
+      },
+      "eas": {
+        "projectId": "b1655c19-3e63-473a-8165-947abb7ebc7e"
+      }
+    },
+    "owner": "tarunkarma",
+    "updates": {
+      "url": "https://u.expo.dev/b1655c19-3e63-473a-8165-947abb7ebc7e"
+    }
   }
 }
