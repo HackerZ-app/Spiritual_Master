@@ -1,7 +1,9 @@
 import { Ionicons } from '@expo/vector-icons';
+import Constants from 'expo-constants';
 import { router, usePathname } from 'expo-router';
 import React, { useEffect } from 'react';
 import {
+  ActivityIndicator,
   Animated,
   Modal,
   Platform,
@@ -15,6 +17,7 @@ import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { CompletionVoiceSelector } from '@/components/CompletionVoiceSelector';
 import { DevoteeAvatar } from '@/components/DevoteeAvatar';
+import { useAppUpdates } from '@/hooks/useAppUpdates';
 import { useAuth } from '@/hooks/useAuth';
 import { useJapaStorage } from '@/hooks/useJapaStorage';
 import { useVoiceSettings } from '@/hooks/useVoiceSettings';
@@ -52,6 +55,12 @@ export function AppDrawer({ visible, onClose }: AppDrawerProps) {
   const { user, profile } = useAuth();
   const { stats } = useJapaStorage();
   const { isVoiceMuted, toggleVoiceMuted, completionVoice } = useVoiceSettings();
+  const {
+    status: updateStatus,
+    statusMessage: updateStatusMessage,
+    hasUpdate,
+    checkAndApplyUpdate,
+  } = useAppUpdates();
 
   const [slideAnim] = React.useState(() => new Animated.Value(-DRAWER_WIDTH));
   const [backdropAnim] = React.useState(() => new Animated.Value(0));
@@ -122,6 +131,22 @@ export function AppDrawer({ visible, onClose }: AppDrawerProps) {
   const streakLabel =
     stats.currentStreak === 1 ? '1 Day' : `${stats.currentStreak} Days`;
   const showAdmin = isAdminUser(user?.email);
+  const appVersion = Constants.expoConfig?.version ?? '1.0.0';
+  const isUpdateBusy =
+    updateStatus === 'checking' || updateStatus === 'downloading';
+
+  const updateTitle =
+    updateStatus === 'checking'
+      ? 'Checking...'
+      : updateStatus === 'downloading'
+        ? 'Downloading update...'
+        : hasUpdate
+          ? 'Restart to Update'
+          : updateStatus === 'up_to_date'
+            ? 'Up to date ✓'
+            : 'Check for Updates';
+
+  const updateSubtitle = updateStatusMessage || 'App Update';
 
   return (
     <Modal
@@ -367,79 +392,194 @@ export function AppDrawer({ visible, onClose }: AppDrawerProps) {
             ) : null}
           </ScrollView>
 
-          {/* Voice Cues Mute/Unmute Toggle */}
-          <Pressable
-            onPress={() => {
-              triggerSelectionHaptic();
-              toggleVoiceMuted();
-            }}
-            style={({ pressed }) => [
-              styles.voiceToggleCard,
-              {
-                backgroundColor: colors.surface,
-                borderColor: colors.borderSubtle,
-              },
-              pressed && { backgroundColor: colors.primarySoft },
-            ]}
-            accessibilityRole="switch"
-            accessibilityState={{ checked: !isVoiceMuted }}
-            accessibilityLabel={
-              isVoiceMuted ? 'Unmute voice cues' : 'Mute voice cues'
-            }
-          >
-            <View
-              style={[
-                styles.navIconBox,
+          <View style={styles.bottomControls}>
+            {/* Voice Cues Mute/Unmute Toggle */}
+            <Pressable
+              onPress={() => {
+                triggerSelectionHaptic();
+                toggleVoiceMuted();
+              }}
+              style={({ pressed }) => [
+                styles.voiceToggleCard,
                 {
-                  backgroundColor: isVoiceMuted
-                    ? colors.surfaceElevated
-                    : colors.primarySoft,
+                  backgroundColor: colors.surface,
+                  borderColor: colors.borderSubtle,
                 },
+                pressed && { backgroundColor: colors.primarySoft },
               ]}
+              accessibilityRole="switch"
+              accessibilityState={{ checked: !isVoiceMuted }}
+              accessibilityLabel={
+                isVoiceMuted ? 'Unmute voice cues' : 'Mute voice cues'
+              }
             >
-              <Ionicons
-                name={isVoiceMuted ? 'volume-mute-outline' : 'volume-high-outline'}
-                size={18}
-                color={isVoiceMuted ? colors.textMuted : colors.primary}
-              />
-            </View>
-
-            <View style={styles.navTextCol}>
-              <Text style={[styles.navLabel, { color: colors.textPrimary }]}>
-                Voice Cues
-              </Text>
-              <Text style={[styles.navSublabel, { color: colors.textMuted }]}>
-                {isVoiceMuted
-                  ? 'Muted (quiet mode)'
-                  : completionVoice === 'gauranga'
-                    ? '“Hare Krishna” & “Gauranga”'
-                    : '“Hare Krishna” & “Hari Bol”'}
-              </Text>
-            </View>
-
-            <View
-              style={[
-                styles.voiceStatePill,
-                {
-                  backgroundColor: isVoiceMuted
-                    ? colors.surfaceElevated
-                    : colors.primarySoft,
-                  borderColor: isVoiceMuted ? colors.border : colors.goldSoft,
-                },
-              ]}
-            >
-              <Text
+              <View
                 style={[
-                  styles.voiceStateText,
-                  { color: isVoiceMuted ? colors.textMuted : colors.primary },
+                  styles.navIconBox,
+                  {
+                    backgroundColor: isVoiceMuted
+                      ? colors.surfaceElevated
+                      : colors.primarySoft,
+                  },
                 ]}
               >
-                {isVoiceMuted ? 'Muted' : 'On'}
-              </Text>
-            </View>
-          </Pressable>
+                <Ionicons
+                  name={isVoiceMuted ? 'volume-mute-outline' : 'volume-high-outline'}
+                  size={18}
+                  color={isVoiceMuted ? colors.textMuted : colors.primary}
+                />
+              </View>
 
-          <CompletionVoiceSelector compact />
+              <View style={styles.navTextCol}>
+                <Text style={[styles.navLabel, { color: colors.textPrimary }]}>
+                  Voice Cues
+                </Text>
+                <Text style={[styles.navSublabel, { color: colors.textMuted }]}>
+                  {isVoiceMuted
+                    ? 'Muted (quiet mode)'
+                    : completionVoice === 'gauranga'
+                      ? '“Hare Krishna” & “Gauranga”'
+                      : '“Hare Krishna” & “Hari Bol”'}
+                </Text>
+              </View>
+
+              <View
+                style={[
+                  styles.voiceStatePill,
+                  {
+                    backgroundColor: isVoiceMuted
+                      ? colors.surfaceElevated
+                      : colors.primarySoft,
+                    borderColor: isVoiceMuted ? colors.border : colors.goldSoft,
+                  },
+                ]}
+              >
+                <Text
+                  style={[
+                    styles.voiceStateText,
+                    { color: isVoiceMuted ? colors.textMuted : colors.primary },
+                  ]}
+                >
+                  {isVoiceMuted ? 'Muted' : 'On'}
+                </Text>
+              </View>
+            </Pressable>
+
+            <CompletionVoiceSelector compact />
+
+            {/* App OTA Update Action */}
+            <Pressable
+              onPress={() => {
+                triggerSelectionHaptic();
+                void checkAndApplyUpdate();
+              }}
+              disabled={isUpdateBusy}
+              style={({ pressed }) => [
+                styles.voiceToggleCard,
+                {
+                  backgroundColor: hasUpdate ? colors.primarySoft : colors.surface,
+                  borderColor: hasUpdate ? colors.goldSoft : colors.borderSubtle,
+                },
+                pressed && !isUpdateBusy && { backgroundColor: colors.primarySoft },
+              ]}
+              accessibilityRole="button"
+              accessibilityState={{ disabled: isUpdateBusy, busy: isUpdateBusy }}
+              accessibilityLabel={`App Update: ${updateTitle}. ${updateSubtitle}`}
+            >
+              <View
+                style={[
+                  styles.navIconBox,
+                  {
+                    backgroundColor: hasUpdate
+                      ? colors.surfaceElevated
+                      : updateStatus === 'up_to_date'
+                        ? colors.successSoft
+                        : updateStatus === 'error'
+                          ? colors.dangerSoft
+                          : colors.primarySoft,
+                  },
+                ]}
+              >
+                {isUpdateBusy ? (
+                  <ActivityIndicator size="small" color={colors.primary} />
+                ) : (
+                  <Ionicons
+                    name={
+                      hasUpdate
+                        ? 'arrow-up-circle-outline'
+                        : updateStatus === 'up_to_date'
+                          ? 'checkmark-circle-outline'
+                          : updateStatus === 'error'
+                            ? 'alert-circle-outline'
+                            : 'cloud-download-outline'
+                    }
+                    size={18}
+                    color={
+                      hasUpdate
+                        ? colors.primary
+                        : updateStatus === 'up_to_date'
+                          ? colors.success
+                          : updateStatus === 'error'
+                            ? colors.danger
+                            : colors.primary
+                    }
+                  />
+                )}
+              </View>
+
+              <View style={styles.navTextCol}>
+                <Text
+                  style={[
+                    styles.navLabel,
+                    { color: hasUpdate ? colors.primary : colors.textPrimary },
+                  ]}
+                >
+                  {updateTitle}
+                </Text>
+                <Text
+                  style={[
+                    styles.navSublabel,
+                    {
+                      color:
+                        updateStatus === 'error'
+                          ? colors.danger
+                          : updateStatus === 'up_to_date'
+                            ? colors.success
+                            : colors.textMuted,
+                    },
+                  ]}
+                  numberOfLines={2}
+                >
+                  {updateSubtitle}
+                </Text>
+              </View>
+
+              <View
+                style={[
+                  styles.voiceStatePill,
+                  {
+                    backgroundColor: hasUpdate
+                      ? colors.primary
+                      : colors.surfaceElevated,
+                    borderColor: hasUpdate ? colors.primary : colors.border,
+                  },
+                ]}
+              >
+                <Text
+                  style={[
+                    styles.voiceStateText,
+                    {
+                      color: hasUpdate
+                        ? colors.textOnAccent
+                        : colors.textMuted,
+                    },
+                  ]}
+                >
+                  {hasUpdate ? 'New' : `v${appVersion}`}
+                </Text>
+              </View>
+            </Pressable>
+          </View>
 
           {/* Drawer Footer */}
           <View style={[styles.footer, { borderTopColor: colors.borderSubtle }]}>
@@ -447,7 +587,7 @@ export function AppDrawer({ visible, onClose }: AppDrawerProps) {
               Hare Krishna Mahamantra
             </Text>
             <Text style={[styles.footerVersion, { color: colors.textMuted }]}>
-              Japa Sadhana · v1.0.0
+              {`Japa Sadhana · v${appVersion}`}
             </Text>
           </View>
         </Animated.View>
@@ -472,7 +612,10 @@ const styles = StyleSheet.create({
     borderRightWidth: 1,
     paddingHorizontal: SPACING.md,
     justifyContent: 'space-between',
-    gap: SPACING.md,
+    gap: SPACING.sm + 4,
+  },
+  bottomControls: {
+    gap: SPACING.sm,
   },
   headerCard: {
     borderRadius: RADII.md,

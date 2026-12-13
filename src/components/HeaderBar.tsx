@@ -2,6 +2,7 @@ import { Ionicons } from '@expo/vector-icons';
 import React from 'react';
 import { Pressable, StyleSheet, Text, View } from 'react-native';
 
+import { useAppUpdates } from '@/hooks/useAppUpdates';
 import { useTheme } from '@/theme/ThemeContext';
 import { FONTS, RADII, SPACING } from '@/theme/tokens';
 
@@ -10,6 +11,7 @@ interface HeaderBarProps {
   greeting?: string;
   streakDays?: number;
   totalPoints?: number;
+  hasUpdate?: boolean;
   onPressMenu?: () => void;
   onPressSadhana?: () => void;
 }
@@ -19,10 +21,13 @@ export function HeaderBar({
   greeting = 'Hare Krishna',
   streakDays = 0,
   totalPoints = 0,
+  hasUpdate,
   onPressMenu,
   onPressSadhana,
 }: HeaderBarProps) {
   const { theme, colors } = useTheme();
+  const { hasUpdate: hookHasUpdate } = useAppUpdates();
+  const showUpdateDot = hasUpdate ?? hookHasUpdate;
   const streakLabel = streakDays === 1 ? '1 Day' : `${streakDays} Days`;
   const isTulsiSky = theme.id === 'tulsi-sky';
   const hasCoolShadow = Boolean(colors.cardShadowColor);
@@ -51,9 +56,24 @@ export function HeaderBar({
               pressed && onPressMenu && { backgroundColor: colors.primarySoft },
             ]}
             accessibilityRole="button"
-            accessibilityLabel="Open navigation menu"
+            accessibilityLabel={
+              showUpdateDot
+                ? 'Open navigation menu, app update ready'
+                : 'Open navigation menu'
+            }
           >
             <Ionicons name="menu-outline" size={20} color={colors.textPrimary} />
+            {showUpdateDot ? (
+              <View
+                style={[
+                  styles.updateDot,
+                  {
+                    backgroundColor: isTulsiSky ? colors.accentPrimary : colors.primary,
+                    borderColor: isTulsiSky ? colors.surfaceCard : colors.surface,
+                  },
+                ]}
+              />
+            ) : null}
           </Pressable>
 
           <View style={styles.dateColumn}>
@@ -214,6 +234,16 @@ const styles = StyleSheet.create({
     alignItems: 'center',
     justifyContent: 'center',
     flexShrink: 0,
+    position: 'relative',
+  },
+  updateDot: {
+    position: 'absolute',
+    top: 1,
+    right: 1,
+    width: 9,
+    height: 9,
+    borderRadius: RADII.full,
+    borderWidth: 1.5,
   },
   dateColumn: {
     flex: 1,
