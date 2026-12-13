@@ -19,6 +19,11 @@ import { triggerSelectionHaptic } from '@/utils/haptics';
 interface CustomReminderModalProps {
   visible: boolean;
   mode: 'create' | 'edit';
+  modalTitle?: string;
+  modalSubtitle?: string;
+  labelFieldTitle?: string;
+  noteFieldTitle?: string;
+  requireNote?: boolean;
   initialLabel?: string;
   initialNote?: string;
   initialHour?: number;
@@ -42,6 +47,11 @@ function to24Hour(hour12: number, isPM: boolean): number {
 
 function CustomReminderModalContent({
   mode,
+  modalTitle,
+  modalSubtitle,
+  labelFieldTitle = 'Reminder Title',
+  noteFieldTitle = 'Message',
+  requireNote = false,
   initialLabel = '',
   initialNote = '',
   initialHour = 15,
@@ -58,6 +68,7 @@ function CustomReminderModalContent({
   const [isPM, setIsPM] = useState(initial12.isPM);
   const [minute, setMinute] = useState(initialMinute);
   const [showLabelError, setShowLabelError] = useState(false);
+  const [showNoteError, setShowNoteError] = useState(false);
 
   const stepHour = (delta: number) => {
     triggerSelectionHaptic();
@@ -77,13 +88,17 @@ function CustomReminderModalContent({
 
   const handleSave = () => {
     const trimmedLabel = label.trim();
+    const trimmedNote = note.trim();
     if (!trimmedLabel) {
       setShowLabelError(true);
       return;
     }
+    if (requireNote && !trimmedNote) {
+      setShowNoteError(true);
+      return;
+    }
 
     triggerSelectionHaptic();
-    const trimmedNote = note.trim();
     onSave({
       label: trimmedLabel,
       note: trimmedNote.length > 0 ? trimmedNote : undefined,
@@ -118,15 +133,17 @@ function CustomReminderModalContent({
             contentContainerStyle={styles.dialogContent}
           >
             <Text style={[styles.title, { color: colors.textPrimary }]}>
-              {mode === 'create' ? 'New Custom Reminder' : 'Edit Custom Reminder'}
+              {modalTitle ??
+                (mode === 'create' ? 'New Custom Reminder' : 'Edit Reminder')}
             </Text>
             <Text style={[styles.subtitle, { color: colors.textSecondary }]}>
-              Add a personal chanting nudge with your preferred label and time.
+              {modalSubtitle ??
+                'Customize the reminder title, message, and daily notification time.'}
             </Text>
 
             <View style={styles.fieldBlock}>
               <Text style={[styles.fieldLabel, { color: colors.textSecondary }]}>
-                Reminder Label
+                {labelFieldTitle}
               </Text>
               <TextInput
                 value={label}
@@ -138,7 +155,7 @@ function CustomReminderModalContent({
                 }}
                 placeholder="e.g., Lunch Break Japa"
                 placeholderTextColor={colors.textMuted}
-                maxLength={40}
+                maxLength={80}
                 style={[
                   styles.input,
                   {
@@ -147,11 +164,11 @@ function CustomReminderModalContent({
                     color: colors.textPrimary,
                   },
                 ]}
-                accessibilityLabel="Custom reminder label"
+                accessibilityLabel={labelFieldTitle}
               />
               {showLabelError ? (
                 <Text style={[styles.errorText, { color: colors.danger }]}>
-                  Please enter a reminder label.
+                  Please enter a reminder title.
                 </Text>
               ) : null}
             </View>
@@ -280,26 +297,36 @@ function CustomReminderModalContent({
 
             <View style={styles.fieldBlock}>
               <Text style={[styles.fieldLabel, { color: colors.textSecondary }]}>
-                Optional Note
+                {noteFieldTitle}
               </Text>
               <TextInput
                 value={note}
-                onChangeText={setNote}
-                placeholder="e.g., Chant 2 peaceful rounds before evening walk"
+                onChangeText={(text) => {
+                  setNote(text);
+                  if (showNoteError && text.trim().length > 0) {
+                    setShowNoteError(false);
+                  }
+                }}
+                placeholder="e.g., Chant 1 peaceful round right now"
                 placeholderTextColor={colors.textMuted}
-                maxLength={100}
+                maxLength={200}
                 multiline
                 style={[
                   styles.input,
                   styles.noteInput,
                   {
                     backgroundColor: colors.surface,
-                    borderColor: colors.border,
+                    borderColor: showNoteError ? colors.danger : colors.border,
                     color: colors.textPrimary,
                   },
                 ]}
-                accessibilityLabel="Optional custom reminder note"
+                accessibilityLabel={noteFieldTitle}
               />
+              {showNoteError ? (
+                <Text style={[styles.errorText, { color: colors.danger }]}>
+                  Please enter a reminder message.
+                </Text>
+              ) : null}
             </View>
 
             <View style={styles.actionsRow}>
@@ -350,6 +377,11 @@ export function CustomReminderModal(props: CustomReminderModalProps) {
       {props.visible ? (
         <CustomReminderModalContent
           mode={props.mode}
+          modalTitle={props.modalTitle}
+          modalSubtitle={props.modalSubtitle}
+          labelFieldTitle={props.labelFieldTitle}
+          noteFieldTitle={props.noteFieldTitle}
+          requireNote={props.requireNote}
           initialLabel={props.initialLabel}
           initialNote={props.initialNote}
           initialHour={props.initialHour}

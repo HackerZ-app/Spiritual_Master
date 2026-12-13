@@ -2,7 +2,8 @@ import { Ionicons } from '@expo/vector-icons';
 import React, { useState } from 'react';
 import { Modal, Pressable, StyleSheet, Text, View } from 'react-native';
 
-import { COLORS, FONTS, RADII, SPACING } from '@/theme/tokens';
+import { useTheme } from '@/theme/ThemeContext';
+import { FONTS, RADII, SPACING } from '@/theme/tokens';
 import { triggerSelectionHaptic } from '@/utils/haptics';
 
 interface ReminderTimeModalProps {
@@ -34,6 +35,7 @@ function ReminderTimeModalContent({
   onClose,
   onSave,
 }: Omit<ReminderTimeModalProps, 'visible'>) {
+  const { colors } = useTheme();
   const initial12 = to12Hour(initialHour);
   const [hour12, setHour12] = useState(initial12.hour12);
   const [isPM, setIsPM] = useState(initial12.isPM);
@@ -65,70 +67,138 @@ function ReminderTimeModalContent({
   };
 
   return (
-    <Pressable style={styles.backdrop} onPress={onClose}>
-      <Pressable style={styles.dialog} onPress={(e) => e.stopPropagation()}>
-        <Text style={styles.title}>{windowLabel}</Text>
-        <Text style={styles.subtitle}>Choose when you would like this gentle reminder.</Text>
+    <Pressable
+      style={[styles.backdrop, { backgroundColor: colors.overlay }]}
+      onPress={onClose}
+    >
+      <Pressable
+        style={[
+          styles.dialog,
+          {
+            backgroundColor: colors.surfaceElevated,
+            borderColor: colors.border,
+          },
+        ]}
+        onPress={(e) => e.stopPropagation()}
+      >
+        <Text style={[styles.title, { color: colors.textPrimary }]}>{windowLabel}</Text>
+        <Text style={[styles.subtitle, { color: colors.textSecondary }]}>
+          Choose when you would like this gentle reminder.
+        </Text>
 
         <View style={styles.pickerRow}>
           <View style={styles.stepperCol}>
             <Pressable
               onPress={() => stepHour(1)}
-              style={({ pressed }) => [styles.stepBtn, pressed && styles.stepBtnPressed]}
+              style={({ pressed }) => [
+                styles.stepBtn,
+                {
+                  backgroundColor: pressed ? colors.primarySoft : colors.surface,
+                  borderColor: colors.border,
+                },
+              ]}
               accessibilityRole="button"
               accessibilityLabel="Increase hour"
             >
-              <Ionicons name="chevron-up" size={20} color={COLORS.textPrimary} />
+              <Ionicons name="chevron-up" size={20} color={colors.textPrimary} />
             </Pressable>
-            <Text style={styles.timeDigit}>{String(hour12).padStart(2, '0')}</Text>
+            <Text style={[styles.timeDigit, { color: colors.textPrimary }]}>
+              {String(hour12).padStart(2, '0')}
+            </Text>
             <Pressable
               onPress={() => stepHour(-1)}
-              style={({ pressed }) => [styles.stepBtn, pressed && styles.stepBtnPressed]}
+              style={({ pressed }) => [
+                styles.stepBtn,
+                {
+                  backgroundColor: pressed ? colors.primarySoft : colors.surface,
+                  borderColor: colors.border,
+                },
+              ]}
               accessibilityRole="button"
               accessibilityLabel="Decrease hour"
             >
-              <Ionicons name="chevron-down" size={20} color={COLORS.textPrimary} />
+              <Ionicons name="chevron-down" size={20} color={colors.textPrimary} />
             </Pressable>
           </View>
 
-          <Text style={styles.colon}>:</Text>
+          <Text style={[styles.colon, { color: colors.textSecondary }]}>:</Text>
 
           <View style={styles.stepperCol}>
             <Pressable
               onPress={() => stepMinute(5)}
-              style={({ pressed }) => [styles.stepBtn, pressed && styles.stepBtnPressed]}
+              style={({ pressed }) => [
+                styles.stepBtn,
+                {
+                  backgroundColor: pressed ? colors.primarySoft : colors.surface,
+                  borderColor: colors.border,
+                },
+              ]}
               accessibilityRole="button"
               accessibilityLabel="Increase minutes by 5"
             >
-              <Ionicons name="chevron-up" size={20} color={COLORS.textPrimary} />
+              <Ionicons name="chevron-up" size={20} color={colors.textPrimary} />
             </Pressable>
-            <Text style={styles.timeDigit}>{String(minute).padStart(2, '0')}</Text>
+            <Text style={[styles.timeDigit, { color: colors.textPrimary }]}>
+              {String(minute).padStart(2, '0')}
+            </Text>
             <Pressable
               onPress={() => stepMinute(-5)}
-              style={({ pressed }) => [styles.stepBtn, pressed && styles.stepBtnPressed]}
+              style={({ pressed }) => [
+                styles.stepBtn,
+                {
+                  backgroundColor: pressed ? colors.primarySoft : colors.surface,
+                  borderColor: colors.border,
+                },
+              ]}
               accessibilityRole="button"
               accessibilityLabel="Decrease minutes by 5"
             >
-              <Ionicons name="chevron-down" size={20} color={COLORS.textPrimary} />
+              <Ionicons name="chevron-down" size={20} color={colors.textPrimary} />
             </Pressable>
           </View>
 
           <View style={styles.periodCol}>
             <Pressable
               onPress={() => togglePeriod(false)}
-              style={[styles.periodBtn, !isPM && styles.periodBtnActive]}
+              style={[
+                styles.periodBtn,
+                {
+                  backgroundColor: !isPM ? colors.primarySoft : colors.surface,
+                  borderColor: !isPM ? colors.primary : colors.border,
+                },
+              ]}
               accessibilityRole="button"
               accessibilityLabel="AM"
             >
-              <Text style={[styles.periodText, !isPM && styles.periodTextActive]}>AM</Text>
+              <Text
+                style={[
+                  styles.periodText,
+                  { color: !isPM ? colors.primary : colors.textSecondary },
+                ]}
+              >
+                AM
+              </Text>
             </Pressable>
             <Pressable
               onPress={() => togglePeriod(true)}
-              style={[styles.periodBtn, isPM && styles.periodBtnActive]}
+              style={[
+                styles.periodBtn,
+                {
+                  backgroundColor: isPM ? colors.primarySoft : colors.surface,
+                  borderColor: isPM ? colors.primary : colors.border,
+                },
+              ]}
               accessibilityRole="button"
               accessibilityLabel="PM"
             >
-              <Text style={[styles.periodText, isPM && styles.periodTextActive]}>PM</Text>
+              <Text
+                style={[
+                  styles.periodText,
+                  { color: isPM ? colors.primary : colors.textSecondary },
+                ]}
+              >
+                PM
+              </Text>
             </Pressable>
           </View>
         </View>
@@ -138,18 +208,24 @@ function ReminderTimeModalContent({
             onPress={onClose}
             style={({ pressed }) => [
               styles.actionBtn,
-              styles.cancelBtn,
-              pressed && styles.cancelPressed,
+              {
+                backgroundColor: pressed ? colors.borderSubtle : colors.surface,
+                borderWidth: 1,
+                borderColor: colors.border,
+              },
             ]}
           >
-            <Text style={styles.cancelText}>Cancel</Text>
+            <Text style={[styles.cancelText, { color: colors.textSecondary }]}>
+              Cancel
+            </Text>
           </Pressable>
           <Pressable
             onPress={handleSave}
             style={({ pressed }) => [
               styles.actionBtn,
-              styles.saveBtn,
-              pressed && styles.savePressed,
+              {
+                backgroundColor: pressed ? colors.primaryAccent : colors.primary,
+              },
             ]}
           >
             <Text style={styles.saveText}>Set Time</Text>
@@ -184,7 +260,6 @@ export function ReminderTimeModal(props: ReminderTimeModalProps) {
 const styles = StyleSheet.create({
   backdrop: {
     flex: 1,
-    backgroundColor: COLORS.overlay,
     alignItems: 'center',
     justifyContent: 'center',
     padding: SPACING.lg,
@@ -192,24 +267,20 @@ const styles = StyleSheet.create({
   dialog: {
     width: '100%',
     maxWidth: 360,
-    backgroundColor: COLORS.surfaceElevated,
     borderRadius: RADII.lg,
     borderWidth: 1,
-    borderColor: COLORS.border,
     padding: SPACING.lg,
     gap: SPACING.md,
   },
   title: {
     fontFamily: FONTS.serifSemiBold,
     fontSize: 24,
-    color: COLORS.textPrimary,
     textAlign: 'center',
   },
   subtitle: {
     fontFamily: FONTS.sansRegular,
     fontSize: 13,
     lineHeight: 19,
-    color: COLORS.textSecondary,
     textAlign: 'center',
   },
   pickerRow: {
@@ -227,19 +298,13 @@ const styles = StyleSheet.create({
     width: 44,
     height: 36,
     borderRadius: RADII.sm,
-    backgroundColor: COLORS.surface,
     borderWidth: 1,
-    borderColor: COLORS.border,
     alignItems: 'center',
     justifyContent: 'center',
-  },
-  stepBtnPressed: {
-    backgroundColor: COLORS.primarySoft,
   },
   timeDigit: {
     fontFamily: FONTS.sansBold,
     fontSize: 32,
-    color: COLORS.textPrimary,
     fontVariant: ['tabular-nums'],
     minWidth: 48,
     textAlign: 'center',
@@ -247,7 +312,6 @@ const styles = StyleSheet.create({
   colon: {
     fontFamily: FONTS.sansBold,
     fontSize: 28,
-    color: COLORS.textSecondary,
     marginBottom: 2,
   },
   periodCol: {
@@ -258,22 +322,12 @@ const styles = StyleSheet.create({
     paddingHorizontal: 14,
     paddingVertical: 8,
     borderRadius: RADII.sm,
-    backgroundColor: COLORS.surface,
     borderWidth: 1,
-    borderColor: COLORS.border,
     alignItems: 'center',
-  },
-  periodBtnActive: {
-    backgroundColor: COLORS.primarySoft,
-    borderColor: COLORS.primary,
   },
   periodText: {
     fontFamily: FONTS.sansSemiBold,
     fontSize: 13,
-    color: COLORS.textSecondary,
-  },
-  periodTextActive: {
-    color: COLORS.primary,
   },
   actionsRow: {
     flexDirection: 'row',
@@ -287,24 +341,9 @@ const styles = StyleSheet.create({
     alignItems: 'center',
     justifyContent: 'center',
   },
-  cancelBtn: {
-    backgroundColor: COLORS.surface,
-    borderWidth: 1,
-    borderColor: COLORS.border,
-  },
-  cancelPressed: {
-    backgroundColor: COLORS.borderSubtle,
-  },
   cancelText: {
     fontFamily: FONTS.sansSemiBold,
     fontSize: 14,
-    color: COLORS.textSecondary,
-  },
-  saveBtn: {
-    backgroundColor: COLORS.primary,
-  },
-  savePressed: {
-    backgroundColor: COLORS.primaryAccent,
   },
   saveText: {
     fontFamily: FONTS.sansSemiBold,

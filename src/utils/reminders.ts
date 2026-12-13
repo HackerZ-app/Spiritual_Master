@@ -4,15 +4,16 @@ import { Platform } from 'react-native';
 
 import {
   CustomReminderConfig,
+  DEFAULT_REMINDER_WINDOWS,
   NotificationPermissionState,
   REMINDER_WINDOW_ORDER,
   ReminderSettings,
+  ReminderWindowConfig,
   ReminderWindowId,
 } from '@/types/reminders';
 
 const ANDROID_CHANNEL_ID = 'japa-reminders';
 export const JAPA_REMINDER_SOURCE = 'japa-smart-reminder';
-const ROLLING_HORIZON_DAYS = 7;
 
 let handlerConfigured = false;
 
@@ -115,48 +116,19 @@ export function formatReminderTime(hour: number, minute: number): string {
   const safeMinute = Math.max(0, Math.min(59, minute));
   const period = safeHour >= 12 ? 'PM' : 'AM';
   const hour12 = safeHour % 12 === 0 ? 12 : safeHour % 12;
+  const hourStr = String(hour12).padStart(2, '0');
   const minuteStr = String(safeMinute).padStart(2, '0');
-  return `${hour12}:${minuteStr} ${period}`;
+  return `${hourStr}:${minuteStr} ${period}`;
 }
 
 export function buildReminderMessage(
-  windowId: ReminderWindowId,
-  roundsCompleted: number,
-  dailyGoal: number,
-  currentStreak: number
+  win: Pick<ReminderWindowConfig, 'id' | 'title' | 'body'>
 ): { title: string; body: string } {
-  const safeGoal = Math.max(1, dailyGoal);
-  const safeRounds = Math.max(0, roundsCompleted);
-  const remaining = Math.max(0, safeGoal - safeRounds);
-  const remainingLabel = `${remaining} ${remaining === 1 ? 'round' : 'rounds'}`;
-
-  switch (windowId) {
-    case 'morning':
-      return {
-        title: 'Hare Krishna',
-        body: `Morning Japa · Begin your morning in stillness — ${safeRounds} of ${safeGoal} ${
-          safeGoal === 1 ? 'round' : 'rounds'
-        } completed today.`,
-      };
-    case 'midday':
-      return {
-        title: 'Hare Krishna',
-        body: `Midday pause: You have completed ${safeRounds}/${safeGoal} rounds. Take 7 minutes for 1 more round.`,
-      };
-    case 'evening':
-      return {
-        title: 'Hare Krishna',
-        body: `Evening Sandhya: ${remainingLabel} left to reach today's ${safeGoal}-round goal and keep your streak alive.`,
-      };
-    case 'night':
-      return {
-        title: 'Hare Krishna',
-        body:
-          currentStreak > 0
-            ? `Before rest: Only ${remainingLabel} left to protect your ${currentStreak}-day streak!`
-            : `Before rest: Only ${remainingLabel} left to complete today's ${safeGoal}-round sadhana.`,
-      };
-  }
+  const fallback = DEFAULT_REMINDER_WINDOWS[win.id];
+  return {
+    title: win.title.trim() || fallback.title,
+    body: win.body.trim() || fallback.body,
+  };
 }
 
 export function buildCustomReminderMessage(
@@ -168,21 +140,22 @@ export function buildCustomReminderMessage(
   const safeRounds = Math.max(0, roundsCompleted);
   const remaining = Math.max(0, safeGoal - safeRounds);
   const remainingLabel = `${remaining} ${remaining === 1 ? 'round' : 'rounds'}`;
+  const trimmedLabel = custom.label.trim() || 'Hare Krishna';
   const trimmedNote = custom.note?.trim();
 
   if (trimmedNote) {
     return {
-      title: 'Hare Krishna',
-      body: `${custom.label}: ${trimmedNote} (${safeRounds}/${safeGoal} rounds today)`,
+      title: trimmedLabel,
+      body: trimmedNote,
     };
   }
 
   return {
-    title: 'Hare Krishna',
+    title: trimmedLabel,
     body:
       remaining > 0
-        ? `${custom.label}: ${remainingLabel} left to reach today's ${safeGoal}-round goal.`
-        : `${custom.label}: ${safeRounds} of ${safeGoal} rounds completed today. Keep chanting joyfully.`,
+        ? `${remainingLabel} left to reach today's ${safeGoal}-round goal.`
+        : `${safeRounds} of ${safeGoal} rounds completed today. Keep chanting joyfully.`,
   };
 }
 
@@ -202,8 +175,18 @@ export function getNextScheduledWindow(
   if (!settings.masterEnabled) return null;
 
   const enabledSlots = [
-    ...REMINDER_WINDOW_ORDER.map((id) => settings.windows[id]),
-    ...settings.customReminders,
+    ...REMINDER_WINDOW_ORDER.map((id) => ({
+      label: settings.windows[id].label,
+      enabled: settings.windows[id].enabled,
+      hour: settings.windows[id].hour,
+      minute: settings.windows[id].minute,
+    })),
+    ...settings.customReminders.map((custom) => ({
+      label: custom.label,
+      enabled: custom.enabled,
+      hour: custom.hour,
+      minute: custom.minute,
+    })),
   ]
     .filter((slot) => slot.enabled)
     .sort((a, b) => a.hour * 60 + a.minute - (b.hour * 60 + b.minute));
@@ -255,9 +238,8 @@ export async function rescheduleSmartReminders(params: {
   roundsCompleted: number;
   dailyGoal: number;
   currentStreak: number;
-  now?: Date;
 }): Promise<number> {
-  const { settings, roundsCompleted, dailyGoal, currentStreak, now = new Date() } = params;
+  const { settings, roundsCompleted, dailyGoal } = params;
 
   await cancelExistingJapaReminders();
 
@@ -271,9 +253,7 @@ export async function rescheduleSmartReminders(params: {
   }
 
   const hasChannel = await ensureAndroidChannel();
-
   const safeGoal = Math.max(1, dailyGoal);
-  const goalMetToday = roundsCompleted >= safeGoal;
 
   const enabledDefaultWindows = REMINDER_WINDOW_ORDER.map((id) => settings.windows[id]).filter(
     (w) => w.enabled
@@ -284,75 +264,52 @@ export async function rescheduleSmartReminders(params: {
     return 0;
   }
 
+  const dailySlots = [
+    ...enabledDefaultWindows.map((win) => ({
+      key: win.id,
+      hour: win.hour,
+      minute: win.minute,
+      message: buildReminderMessage(win),
+      data: {
+        source: JAPA_REMINDER_SOURCE,
+        route: '/',
+        windowId: win.id,
+      },
+    })),
+    ...enabledCustomReminders.map((custom) => ({
+      key: custom.id,
+      hour: custom.hour,
+      minute: custom.minute,
+      message: buildCustomReminderMessage(custom, roundsCompleted, safeGoal),
+      data: {
+        source: JAPA_REMINDER_SOURCE,
+        route: '/',
+        customId: custom.id,
+      },
+    })),
+  ];
+
   let scheduledCount = 0;
 
-  for (let dayOffset = 0; dayOffset < ROLLING_HORIZON_DAYS; dayOffset++) {
-    // Smart suppression: cancel/skip today's remaining nudges once daily goal is met
-    if (dayOffset === 0 && goalMetToday) {
-      continue;
-    }
-
-    const dayRounds = dayOffset === 0 ? roundsCompleted : 0;
-    const dayStreak = dayOffset === 0 ? currentStreak : goalMetToday ? currentStreak : 0;
-
-    const slotsForDay = [
-      ...enabledDefaultWindows.map((win) => ({
-        key: win.id,
-        hour: win.hour,
-        minute: win.minute,
-        message: buildReminderMessage(win.id, dayRounds, safeGoal, dayStreak),
-        data: {
-          source: JAPA_REMINDER_SOURCE,
-          route: '/',
-          windowId: win.id,
+  for (const slot of dailySlots) {
+    try {
+      await Notifications.scheduleNotificationAsync({
+        content: {
+          title: slot.message.title,
+          body: slot.message.body,
+          sound: true,
+          data: slot.data,
         },
-      })),
-      ...enabledCustomReminders.map((custom) => ({
-        key: custom.id,
-        hour: custom.hour,
-        minute: custom.minute,
-        message: buildCustomReminderMessage(custom, dayRounds, safeGoal),
-        data: {
-          source: JAPA_REMINDER_SOURCE,
-          route: '/',
-          customId: custom.id,
+        trigger: {
+          type: Notifications.SchedulableTriggerInputTypes.DAILY,
+          hour: slot.hour,
+          minute: slot.minute,
+          ...(Platform.OS === 'android' && hasChannel ? { channelId: ANDROID_CHANNEL_ID } : {}),
         },
-      })),
-    ];
-
-    for (const slot of slotsForDay) {
-      const targetDate = new Date(
-        now.getFullYear(),
-        now.getMonth(),
-        now.getDate() + dayOffset,
-        slot.hour,
-        slot.minute,
-        0,
-        0
-      );
-
-      if (targetDate.getTime() <= now.getTime() + 5000) {
-        continue;
-      }
-
-      try {
-        await Notifications.scheduleNotificationAsync({
-          content: {
-            title: slot.message.title,
-            body: slot.message.body,
-            sound: true,
-            data: slot.data,
-          },
-          trigger: {
-            type: Notifications.SchedulableTriggerInputTypes.DATE,
-            date: targetDate,
-            ...(Platform.OS === 'android' && hasChannel ? { channelId: ANDROID_CHANNEL_ID } : {}),
-          },
-        });
-        scheduledCount += 1;
-      } catch (error) {
-        console.warn(`Failed to schedule ${slot.key} reminder:`, error);
-      }
+      });
+      scheduledCount += 1;
+    } catch (error) {
+      console.warn(`Failed to schedule daily ${slot.key} reminder:`, error);
     }
   }
 
@@ -360,9 +317,7 @@ export async function rescheduleSmartReminders(params: {
 }
 
 export async function scheduleTestReminder(
-  roundsCompleted: number,
-  dailyGoal: number,
-  currentStreak: number
+  settings?: ReminderSettings
 ): Promise<{ ok: boolean; error?: string }> {
   if (Platform.OS === 'web') {
     return {
@@ -385,12 +340,8 @@ export async function scheduleTestReminder(
   const activeWindow: ReminderWindowId =
     hour < 11 ? 'morning' : hour < 16 ? 'midday' : hour < 20 ? 'evening' : 'night';
 
-  const { title, body } = buildReminderMessage(
-    activeWindow,
-    roundsCompleted,
-    dailyGoal,
-    currentStreak
-  );
+  const winConfig = settings?.windows[activeWindow] ?? DEFAULT_REMINDER_WINDOWS[activeWindow];
+  const { title, body } = buildReminderMessage(winConfig);
 
   try {
     await Notifications.scheduleNotificationAsync({
