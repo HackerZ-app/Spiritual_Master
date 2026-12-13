@@ -19,6 +19,7 @@ import { DevoteeAvatar } from '@/components/DevoteeAvatar';
 import { useAppSettings } from '@/hooks/useAppSettings';
 import { useAppUpdates } from '@/hooks/useAppUpdates';
 import { useAuth } from '@/hooks/useAuth';
+import { useBadges } from '@/hooks/useBadges';
 import { useJapaStorage } from '@/hooks/useJapaStorage';
 import { useTheme } from '@/theme/ThemeContext';
 import { FONTS, RADII, SPACING } from '@/theme/tokens';
@@ -54,6 +55,7 @@ export function AppDrawer({ visible, onClose }: AppDrawerProps) {
   const { colors, theme } = useTheme();
   const { user, profile } = useAuth();
   const { stats } = useJapaStorage();
+  const { unlockedCount } = useBadges();
   const { circleMode } = useAppSettings();
   const {
     status: updateStatus,
@@ -233,6 +235,20 @@ export function AppDrawer({ visible, onClose }: AppDrawerProps) {
                 <Ionicons name="flame" size={13} color={colors.primary} />
                 <Text style={[styles.streakText, { color: colors.textPrimary }]}>
                   {streakLabel}
+                </Text>
+              </View>
+
+              <View
+                style={[
+                  styles.streakPill,
+                  {
+                    backgroundColor: colors.surfaceElevated,
+                    borderColor: colors.goldSoft,
+                  },
+                ]}
+              >
+                <Text style={[styles.streakText, { color: colors.textPrimary }]}>
+                  {`🏅 ${unlockedCount} ${unlockedCount === 1 ? 'Badge' : 'Badges'}`}
                 </Text>
               </View>
 
@@ -580,6 +596,7 @@ const styles = StyleSheet.create({
   badgesRow: {
     flexDirection: 'row',
     alignItems: 'center',
+    flexWrap: 'wrap',
     gap: 8,
     marginTop: 4,
   },

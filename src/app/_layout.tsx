@@ -19,9 +19,11 @@ import React, { useEffect } from 'react';
 import { Platform } from 'react-native';
 import { SafeAreaProvider } from 'react-native-safe-area-context';
 
+import { BadgeUnlockModal } from '@/components/BadgeUnlockModal';
 import { FloatingBeadOverlay } from '@/components/FloatingBeadOverlay';
 import { AppSettingsProvider } from '@/hooks/useAppSettings';
 import { AuthProvider } from '@/hooks/useAuth';
+import { BadgesProvider } from '@/hooks/useBadges';
 import { JapaStorageProvider } from '@/hooks/useJapaStorage';
 import { RemindersProvider } from '@/hooks/useReminders';
 import { useVoiceSettings, VoiceSettingsProvider } from '@/hooks/useVoiceSettings';
@@ -94,6 +96,7 @@ function RootNavigator() {
         }}
       />
       <FloatingBeadOverlay />
+      <BadgeUnlockModal />
     </>
   );
 }
@@ -126,11 +129,13 @@ export default function RootLayout() {
         <AppSettingsProvider>
           <VoiceSettingsProvider>
             <JapaStorageProvider>
-              <AuthProvider>
-                <RemindersProvider>
-                  <RootNavigator />
-                </RemindersProvider>
-              </AuthProvider>
+              <BadgesProvider>
+                <AuthProvider>
+                  <RemindersProvider>
+                    <RootNavigator />
+                  </RemindersProvider>
+                </AuthProvider>
+              </BadgesProvider>
             </JapaStorageProvider>
           </VoiceSettingsProvider>
         </AppSettingsProvider>

@@ -15,6 +15,8 @@ import {
 import { SafeAreaView } from 'react-native-safe-area-context';
 
 import { AVATAR_PRESETS, DevoteeAvatar } from '@/components/DevoteeAvatar';
+import { SacredBadgesSection } from '@/components/SacredBadgesSection';
+import { useAppSettings } from '@/hooks/useAppSettings';
 import { useAuth } from '@/hooks/useAuth';
 import { useJapaStorage } from '@/hooks/useJapaStorage';
 import { COLORS, FONTS, RADII, SPACING } from '@/theme/tokens';
@@ -36,6 +38,7 @@ export default function AccountScreen() {
     updateAvatarSeed,
   } = useAuth();
   const { stats } = useJapaStorage();
+  const { circleMode } = useAppSettings();
 
   const [mode, setMode] = useState<'signin' | 'signup'>('signin');
   const [displayName, setDisplayName] = useState('');
@@ -145,7 +148,10 @@ export default function AccountScreen() {
 
           <ScrollView
             showsVerticalScrollIndicator={false}
-            contentContainerStyle={styles.scrollContent}
+            contentContainerStyle={[
+              styles.scrollContent,
+              { paddingBottom: circleMode === 'draggable' ? 180 : SPACING.xl * 2 },
+            ]}
             keyboardShouldPersistTaps="handled"
           >
             {user ? (
@@ -418,6 +424,8 @@ export default function AccountScreen() {
                 </Pressable>
               </>
             )}
+
+            <SacredBadgesSection />
           </ScrollView>
         </View>
       </KeyboardAvoidingView>

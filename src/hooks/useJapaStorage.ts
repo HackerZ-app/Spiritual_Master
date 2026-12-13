@@ -37,6 +37,12 @@ export interface CompletedRoundBanner {
   avgSec: number | null;
 }
 
+export interface RoundCompletionEvent {
+  seq: number;
+  completedAtIso: string;
+  durationSec: number;
+}
+
 function sanitizeDurationHistory(raw: unknown): number[] {
   if (!Array.isArray(raw)) return [];
   return raw
@@ -211,6 +217,7 @@ export interface UseJapaStorageReturn {
   roundDurationsHistory: number[];
   avgRoundSeconds: number | null;
   completedRoundBanner: CompletedRoundBanner | null;
+  lastRoundCompletion: RoundCompletionEvent | null;
   incrementBead: () => BeadTapResult;
   undoBead: () => boolean;
   resetCurrentRound: () => void;
@@ -235,6 +242,8 @@ function useJapaStorageInternal(): UseJapaStorageReturn {
   const [roundDurationsHistory, setRoundDurationsHistory] = useState<number[]>([]);
   const [completedRoundBanner, setCompletedRoundBanner] =
     useState<CompletedRoundBanner | null>(null);
+  const [lastRoundCompletion, setLastRoundCompletion] =
+    useState<RoundCompletionEvent | null>(null);
 
   const stateRef = useRef<JapaPersistedState>(state);
   const persistChainRef = useRef<Promise<void>>(Promise.resolve());
@@ -245,6 +254,7 @@ function useJapaStorageInternal(): UseJapaStorageReturn {
   const isTimerPausedRef = useRef(false);
   const historyRef = useRef<number[]>([]);
   const bannerTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
+  const completionSeqRef = useRef(0);
 
   const getCurrentElapsedMs = useCallback(() => {
     const activeMs =
@@ -474,6 +484,12 @@ function useJapaStorageInternal(): UseJapaStorageReturn {
         clearTimeout(bannerTimerRef.current);
       }
       setCompletedRoundBanner({ durationSec, avgSec: nextAvgSec });
+      completionSeqRef.current += 1;
+      setLastRoundCompletion({
+        seq: completionSeqRef.current,
+        completedAtIso: new Date().toISOString(),
+        durationSec,
+      });
       bannerTimerRef.current = setTimeout(() => {
         setCompletedRoundBanner(null);
         bannerTimerRef.current = null;
@@ -610,6 +626,7 @@ function useJapaStorageInternal(): UseJapaStorageReturn {
     historyRef.current = [];
     setLastRoundSeconds(null);
     setRoundDurationsHistory([]);
+    setLastRoundCompletion(null);
     try {
       await AsyncStorage.removeItem(LEGACY_STORAGE_KEY_V1);
       await AsyncStorage.removeItem(LAST_ROUND_SECONDS_KEY);
@@ -672,6 +689,7 @@ function useJapaStorageInternal(): UseJapaStorageReturn {
     roundDurationsHistory,
     avgRoundSeconds,
     completedRoundBanner,
+    lastRoundCompletion,
     incrementBead,
     undoBead,
     resetCurrentRound,
