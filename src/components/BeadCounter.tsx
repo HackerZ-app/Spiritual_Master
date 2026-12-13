@@ -19,16 +19,21 @@ interface BeadCounterProps {
   totalBeads?: number;
   onPressBead: () => void;
   disabled?: boolean;
+  size?: number;
+  compact?: boolean;
 }
 
 const MALA_MARKER_COUNT = 27;
 const USE_NATIVE_DRIVER = Platform.OS !== 'web';
+const COMPACT_DEFAULT_SIZE = 140;
 
 export function BeadCounter({
   currentBeads,
   totalBeads = BEADS_PER_ROUND,
   onPressBead,
   disabled = false,
+  size,
+  compact = false,
 }: BeadCounterProps) {
   const { theme, colors } = useTheme();
   const { width, height } = useWindowDimensions();
@@ -37,25 +42,40 @@ export function BeadCounter({
 
   // Scale cleanly across compact and larger phones while staying well-proportioned.
   const outerSize = useMemo(() => {
+    if (typeof size === 'number' && Number.isFinite(size)) {
+      return Math.round(size);
+    }
+    if (compact) {
+      return COMPACT_DEFAULT_SIZE;
+    }
     const maxByWidth = width - SPACING.xl * 2;
     const maxByHeight = height * 0.34;
     return Math.round(Math.max(210, Math.min(276, maxByWidth, maxByHeight)));
-  }, [height, width]);
+  }, [compact, height, size, width]);
 
-  const strokeWidth = 10;
+  const isCompactSize = compact || outerSize <= 170;
+  const scale = isCompactSize ? outerSize / 236 : 1;
+
+  const strokeWidth = isCompactSize ? Math.max(6, Math.round(10 * scale)) : 10;
+  const ringInset = isCompactSize ? Math.round(10 * scale) : 10;
   const center = outerSize / 2;
-  const ringRadius = center - strokeWidth / 2 - 10;
+  const ringRadius = center - strokeWidth / 2 - ringInset;
   const circumference = 2 * Math.PI * ringRadius;
   const progress = Math.min(1, Math.max(0, currentBeads / totalBeads));
   const strokeDashoffset = circumference * (1 - progress);
-  const innerSize = outerSize - strokeWidth * 2 - 36;
+  const innerGap = isCompactSize ? Math.round(36 * scale) : 36;
+  const innerSize = outerSize - strokeWidth * 2 - innerGap;
+  const haloInset = isCompactSize ? Math.round(18 * scale) : 18;
+  const countFontSize = isCompactSize ? Math.max(28, Math.round(58 * scale)) : 58;
+  const countLineHeight = isCompactSize ? Math.round(countFontSize * 1.1) : 64;
+  const denominatorFontSize = isCompactSize ? Math.max(12, Math.round(16 * scale)) : 16;
 
   const hasBeadGradient = Boolean(theme.beadGradient);
   const beadGradientColors = theme.beadGradient;
 
   // Subtle decorative mala bead dots around the outer track
   const markerDots = useMemo(() => {
-    const markerRadius = ringRadius + 10;
+    const markerRadius = ringRadius + ringInset;
     return Array.from({ length: MALA_MARKER_COUNT }, (_, idx) => {
       const angle = (idx / MALA_MARKER_COUNT) * 2 * Math.PI - Math.PI / 2;
       return {
@@ -65,7 +85,7 @@ export function BeadCounter({
         isQuarter: idx % 9 === 0,
       };
     });
-  }, [center, ringRadius]);
+  }, [center, ringInset, ringRadius]);
 
   const [scaleAnim] = useState(() => new Animated.Value(1));
   const [rippleScale] = useState(() => new Animated.Value(0.88));
@@ -131,13 +151,26 @@ export function BeadCounter({
           ]}
         />
 
-        <Svg width={outerSize} height={outerSize} style={styles.svg}>
+        <Svg
+          width={outerSize}
+          height={outerSize}
+          style={styles.svg}
+          pointerEvents="none"
+        >
           {markerDots.map((dot) => (
             <Circle
               key={dot.key}
               cx={dot.cx}
               cy={dot.cy}
-              r={dot.isQuarter ? 2.6 : 1.6}
+              r={
+                dot.isQuarter
+                  ? isCompactSize
+                    ? 2
+                    : 2.6
+                  : isCompactSize
+                    ? 1.2
+                    : 1.6
+              }
               fill={
                 dot.isQuarter
                   ? hasBeadGradient
@@ -252,29 +285,50 @@ export function BeadCounter({
               style={[
                 styles.innerHalo,
                 {
-                  width: innerSize - 18,
-                  height: innerSize - 18,
-                  borderRadius: (innerSize - 18) / 2,
+                  width: innerSize - haloInset,
+                  height: innerSize - haloInset,
+                  borderRadius: (innerSize - haloInset) / 2,
+                  paddingTop: isCompactSize ? 2 : 4,
                   borderColor: hasBeadGradient
                     ? 'rgba(255, 255, 255, 0.45)'
                     : colors.borderSubtle,
                 },
               ]}
             >
-              <Text style={[styles.beadCount, { color: colors.textPrimary }]}>
+              <Text
+                style={[
+                  styles.beadCount,
+                  {
+                    color: colors.textPrimary,
+                    fontSize: countFontSize,
+                    lineHeight: countLineHeight,
+                  },
+                ]}
+              >
                 {currentBeads}
-              </Text>
-              <Text style={[styles.beadDenominator, { color: colors.textSecondary }]}>
-                {`/ ${totalBeads}`}
               </Text>
               <Text
                 style={[
-                  styles.tapHint,
-                  { color: hasBeadGradient ? colors.accentPrimary : colors.gold },
+                  styles.beadDenominator,
+                  {
+                    color: colors.textSecondary,
+                    fontSize: denominatorFontSize,
+                    marginTop: isCompactSize ? 0 : 2,
+                  },
                 ]}
               >
-                Tap bead
+                {`/ ${totalBeads}`}
               </Text>
+              {!isCompactSize ? (
+                <Text
+                  style={[
+                    styles.tapHint,
+                    { color: hasBeadGradient ? colors.accentPrimary : colors.gold },
+                  ]}
+                >
+                  Tap bead
+                </Text>
+              ) : null}
             </View>
           </Pressable>
         </Animated.View>

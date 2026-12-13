@@ -17,6 +17,7 @@ import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { CompletionVoiceSelector } from '@/components/CompletionVoiceSelector';
 import { DevoteeAvatar } from '@/components/DevoteeAvatar';
+import { useAppSettings } from '@/hooks/useAppSettings';
 import { useAppUpdates } from '@/hooks/useAppUpdates';
 import { useAuth } from '@/hooks/useAuth';
 import { useJapaStorage } from '@/hooks/useJapaStorage';
@@ -43,6 +44,7 @@ interface NavItem {
     | '/reminders'
     | '/theme'
     | '/sadhana'
+    | '/settings'
     | '/admin';
   icon: keyof typeof Ionicons.glyphMap;
   subtitle?: string;
@@ -55,6 +57,7 @@ export function AppDrawer({ visible, onClose }: AppDrawerProps) {
   const { user, profile } = useAuth();
   const { stats } = useJapaStorage();
   const { isVoiceMuted, toggleVoiceMuted, completionVoice } = useVoiceSettings();
+  const { circleMode } = useAppSettings();
   const {
     status: updateStatus,
     statusMessage: updateStatusMessage,
@@ -126,6 +129,12 @@ export function AppDrawer({ visible, onClose }: AppDrawerProps) {
       subtitle: theme.name,
     },
     { label: 'Logs', route: '/sadhana', icon: 'calendar-outline' },
+    {
+      label: 'Settings',
+      route: '/settings',
+      icon: 'settings-outline',
+      subtitle: circleMode === 'draggable' ? 'Floating circle' : 'Fixed circle',
+    },
   ];
 
   const streakLabel =

@@ -1,6 +1,6 @@
 import { router } from 'expo-router';
 import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
-import { ActivityIndicator, StyleSheet, View } from 'react-native';
+import { ActivityIndicator, StyleSheet, Text, View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 
 import { AppDrawer } from '@/components/AppDrawer';
@@ -13,11 +13,12 @@ import { HeaderBar } from '@/components/HeaderBar';
 import { ResetConfirmModal } from '@/components/ResetConfirmModal';
 import { ShareSanghaModal } from '@/components/ShareSanghaModal';
 import { ThemedScreenBackground } from '@/components/ThemedScreenBackground';
+import { useAppSettings } from '@/hooks/useAppSettings';
 import { useAuth } from '@/hooks/useAuth';
 import { useJapaStorage } from '@/hooks/useJapaStorage';
 import { useVoiceSettings } from '@/hooks/useVoiceSettings';
 import { useTheme } from '@/theme/ThemeContext';
-import { SPACING } from '@/theme/tokens';
+import { FONTS, SPACING } from '@/theme/tokens';
 import { formatDisplayDate } from '@/utils/date';
 import {
   triggerBeadTapHaptic,
@@ -43,6 +44,7 @@ export default function ChantingScreen() {
   } = useJapaStorage();
   const { user, profile } = useAuth();
   const { isVoiceMutedRef, completionVoice, completionVoiceRef } = useVoiceSettings();
+  const { circleMode } = useAppSettings();
   const { colors } = useTheme();
 
   const greeting = useMemo(() => {
@@ -178,7 +180,15 @@ export default function ChantingScreen() {
         </View>
 
         <View style={styles.heroSection}>
-          <BeadCounter currentBeads={currentBeads} onPressBead={handlePressBead} />
+          {circleMode === 'fixed' ? (
+            <BeadCounter currentBeads={currentBeads} onPressBead={handlePressBead} />
+          ) : (
+            <Text
+              style={[styles.floatingCaption, { color: colors.textMuted }]}
+            >
+              Tap or drag the floating bead ring anywhere
+            </Text>
+          )}
         </View>
 
         <View style={styles.bottomSection}>
@@ -249,5 +259,10 @@ const styles = StyleSheet.create({
   },
   bottomSection: {
     paddingBottom: SPACING.xs,
+  },
+  floatingCaption: {
+    fontFamily: FONTS.sansMedium,
+    fontSize: 13,
+    textAlign: 'center',
   },
 });

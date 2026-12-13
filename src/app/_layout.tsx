@@ -19,6 +19,8 @@ import React, { useEffect } from 'react';
 import { Platform } from 'react-native';
 import { SafeAreaProvider } from 'react-native-safe-area-context';
 
+import { FloatingBeadOverlay } from '@/components/FloatingBeadOverlay';
+import { AppSettingsProvider } from '@/hooks/useAppSettings';
 import { AuthProvider } from '@/hooks/useAuth';
 import { JapaStorageProvider } from '@/hooks/useJapaStorage';
 import { RemindersProvider } from '@/hooks/useReminders';
@@ -91,6 +93,7 @@ function RootNavigator() {
           contentStyle: { backgroundColor: colors.background },
         }}
       />
+      <FloatingBeadOverlay />
     </>
   );
 }
@@ -120,15 +123,17 @@ export default function RootLayout() {
   return (
     <SafeAreaProvider>
       <ThemeProvider>
-        <VoiceSettingsProvider>
-          <JapaStorageProvider>
-            <AuthProvider>
-              <RemindersProvider>
-                <RootNavigator />
-              </RemindersProvider>
-            </AuthProvider>
-          </JapaStorageProvider>
-        </VoiceSettingsProvider>
+        <AppSettingsProvider>
+          <VoiceSettingsProvider>
+            <JapaStorageProvider>
+              <AuthProvider>
+                <RemindersProvider>
+                  <RootNavigator />
+                </RemindersProvider>
+              </AuthProvider>
+            </JapaStorageProvider>
+          </VoiceSettingsProvider>
+        </AppSettingsProvider>
       </ThemeProvider>
     </SafeAreaProvider>
   );
