@@ -27,7 +27,13 @@ const RESET_FEEDBACK_DURATION_MS = 2200;
 export default function SettingsScreen() {
   const { colors } = useTheme();
   const { stats } = useJapaStorage();
-  const { circleMode, setCircleMode, resetFloatingPos } = useAppSettings();
+  const {
+    circleMode,
+    showRoundTimer,
+    setCircleMode,
+    resetFloatingPos,
+    setShowRoundTimer,
+  } = useAppSettings();
   const { isVoiceMuted, setVoiceMuted, completionVoice } = useVoiceSettings();
 
   const [drawerVisible, setDrawerVisible] = useState(false);
@@ -70,6 +76,11 @@ export default function SettingsScreen() {
       setResetConfirmed(false);
       resetTimerRef.current = null;
     }, RESET_FEEDBACK_DURATION_MS);
+  };
+
+  const handleToggleRoundTimer = (enabled: boolean) => {
+    triggerSelectionHaptic();
+    setShowRoundTimer(enabled);
   };
 
   const handleToggleVoiceCues = (enabled: boolean) => {
@@ -338,7 +349,83 @@ export default function SettingsScreen() {
               ) : null}
             </View>
 
-            {/* Card 2 — Voice Cues */}
+            {/* Card 2 — Round Timer */}
+            <View
+              style={[
+                styles.card,
+                {
+                  backgroundColor: colors.surfaceCard,
+                  borderColor: colors.cardBorder,
+                },
+                hasCoolShadow && {
+                  shadowColor: colors.cardShadowColor,
+                  shadowOpacity: 0.16,
+                  shadowRadius: 12,
+                  shadowOffset: { width: 0, height: 6 },
+                  elevation: 4,
+                },
+              ]}
+            >
+              <View style={styles.cardHeader}>
+                <View style={styles.cardTitleRow}>
+                  <View
+                    style={[
+                      styles.iconBadge,
+                      {
+                        backgroundColor: showRoundTimer
+                          ? colors.primarySoft
+                          : colors.surfaceRecessed,
+                        borderColor: showRoundTimer
+                          ? colors.goldSoft
+                          : colors.border,
+                      },
+                    ]}
+                  >
+                    <Ionicons
+                      name="hourglass-outline"
+                      size={18}
+                      color={showRoundTimer ? colors.primary : colors.textMuted}
+                    />
+                  </View>
+
+                  <View style={styles.cardTitleCol}>
+                    <Text style={[styles.cardTitle, { color: colors.textPrimary }]}>
+                      Round Timer
+                    </Text>
+                    <Text
+                      style={[
+                        styles.cardEyebrow,
+                        {
+                          color: showRoundTimer ? colors.gold : colors.textMuted,
+                        },
+                      ]}
+                    >
+                      {showRoundTimer ? 'Active during chanting' : 'Hidden'}
+                    </Text>
+                  </View>
+                </View>
+
+                <Switch
+                  value={showRoundTimer}
+                  onValueChange={handleToggleRoundTimer}
+                  trackColor={{
+                    false: colors.border,
+                    true: colors.primarySoft,
+                  }}
+                  thumbColor={
+                    showRoundTimer ? colors.primary : colors.surfaceElevated
+                  }
+                  ios_backgroundColor={colors.border}
+                  accessibilityLabel="Toggle Round Timer visibility"
+                />
+              </View>
+
+              <Text style={[styles.helperText, { color: colors.textSecondary }]}>
+                Track how long each 108-bead round takes with smart auto-pause
+              </Text>
+            </View>
+
+            {/* Card 3 — Voice Cues */}
             <View
               style={[
                 styles.card,

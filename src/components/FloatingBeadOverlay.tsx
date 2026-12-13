@@ -23,6 +23,7 @@ import {
   triggerRoundCompleteHaptic,
 } from '@/utils/haptics';
 import { speakRoundCompletion } from '@/utils/speech';
+import { formatTimerMmSs } from '@/utils/timer';
 
 const FLOATING_CIRCLE_SIZE = 140;
 const GRIP_HEADER_HEIGHT = 12;
@@ -196,11 +197,13 @@ export function FloatingBeadOverlay() {
     isLoaded: settingsLoaded,
     circleMode,
     floatingPos,
+    showRoundTimer,
     setFloatingPos,
   } = useAppSettings();
   const {
     isLoaded: japaLoaded,
     currentBeads,
+    elapsedSeconds,
     incrementBead,
   } = useJapaStorage();
   const { isVoiceMutedRef, completionVoice, completionVoiceRef } =
@@ -359,6 +362,7 @@ export function FloatingBeadOverlay() {
             onPressBead={handlePressBead}
             size={FLOATING_CIRCLE_SIZE}
             compact
+            timerLabel={showRoundTimer ? formatTimerMmSs(elapsedSeconds) : null}
           />
         </View>
       </Animated.View>

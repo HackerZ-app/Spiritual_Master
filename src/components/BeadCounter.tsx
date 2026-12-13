@@ -21,6 +21,7 @@ interface BeadCounterProps {
   disabled?: boolean;
   size?: number;
   compact?: boolean;
+  timerLabel?: string | null;
 }
 
 const MALA_MARKER_COUNT = 27;
@@ -34,6 +35,7 @@ export function BeadCounter({
   disabled = false,
   size,
   compact = false,
+  timerLabel = null,
 }: BeadCounterProps) {
   const { theme, colors } = useTheme();
   const { width, height } = useWindowDimensions();
@@ -66,9 +68,11 @@ export function BeadCounter({
   const innerGap = isCompactSize ? Math.round(36 * scale) : 36;
   const innerSize = outerSize - strokeWidth * 2 - innerGap;
   const haloInset = isCompactSize ? Math.round(18 * scale) : 18;
-  const countFontSize = isCompactSize ? Math.max(28, Math.round(58 * scale)) : 58;
+  const countFontSize = isCompactSize
+    ? Math.max(timerLabel ? 26 : 28, Math.round((timerLabel ? 50 : 58) * scale))
+    : 58;
   const countLineHeight = isCompactSize ? Math.round(countFontSize * 1.1) : 64;
-  const denominatorFontSize = isCompactSize ? Math.max(12, Math.round(16 * scale)) : 16;
+  const denominatorFontSize = isCompactSize ? Math.max(11, Math.round(16 * scale)) : 16;
 
   const hasBeadGradient = Boolean(theme.beadGradient);
   const beadGradientColors = theme.beadGradient;
@@ -319,6 +323,34 @@ export function BeadCounter({
               >
                 {`/ ${totalBeads}`}
               </Text>
+              {isCompactSize && timerLabel ? (
+                <View
+                  style={[
+                    styles.compactTimerBadge,
+                    {
+                      backgroundColor: hasBeadGradient
+                        ? 'rgba(255, 255, 255, 0.55)'
+                        : colors.primarySoft,
+                      borderColor: hasBeadGradient
+                        ? colors.borderHairline
+                        : colors.goldSoft,
+                    },
+                  ]}
+                >
+                  <Text
+                    style={[
+                      styles.compactTimerText,
+                      {
+                        color: hasBeadGradient
+                          ? colors.textPrimary
+                          : colors.primary,
+                      },
+                    ]}
+                  >
+                    {timerLabel}
+                  </Text>
+                </View>
+              ) : null}
               {!isCompactSize ? (
                 <Text
                   style={[
@@ -384,5 +416,18 @@ const styles = StyleSheet.create({
     fontSize: 15,
     marginTop: 8,
     letterSpacing: 0.4,
+  },
+  compactTimerBadge: {
+    marginTop: 3,
+    paddingHorizontal: 6,
+    paddingVertical: 1.5,
+    borderRadius: 9999,
+    borderWidth: 1,
+  },
+  compactTimerText: {
+    fontFamily: FONTS.sansSemiBold,
+    fontSize: 10,
+    lineHeight: 12,
+    fontVariant: ['tabular-nums'],
   },
 });

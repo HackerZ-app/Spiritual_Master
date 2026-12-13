@@ -25,7 +25,41 @@ import { buildDailyRecord, calculateSadhanaStats } from '@/utils/sadhana';
 
 const STORAGE_KEY_V2 = '@japa/progress_v2';
 const LEGACY_STORAGE_KEY_V1 = '@japa/progress_v1';
+const LAST_ROUND_SECONDS_KEY = '@japa/last_round_seconds_v1';
+const ROUND_DURATIONS_HISTORY_KEY = '@japa/round_durations_history_v1';
+const MAX_ROUND_DURATION_HISTORY = 50;
+const INACTIVITY_PAUSE_MS = 25_000;
+const COMPLETED_BANNER_DURATION_MS = 6_000;
 const ISO_DATE_RE = /^\d{4}-\d{2}-\d{2}$/;
+
+export interface CompletedRoundBanner {
+  durationSec: number;
+  avgSec: number | null;
+}
+
+function sanitizeDurationHistory(raw: unknown): number[] {
+  if (!Array.isArray(raw)) return [];
+  return raw
+    .filter(
+      (item): item is number =>
+        typeof item === 'number' && Number.isFinite(item) && item > 0
+    )
+    .map((sec) => Math.round(sec))
+    .slice(-MAX_ROUND_DURATION_HISTORY);
+}
+
+function sanitizeLastRoundSeconds(raw: unknown): number | null {
+  if (typeof raw === 'number' && Number.isFinite(raw) && raw > 0) {
+    return Math.round(raw);
+  }
+  return null;
+}
+
+function computeAverageSeconds(history: number[]): number | null {
+  if (history.length === 0) return null;
+  const total = history.reduce((sum, sec) => sum + sec, 0);
+  return Math.round(total / history.length);
+}
 
 function createInitialState(todayKey: string = getLocalDateKey()): JapaPersistedState {
   return {
@@ -170,9 +204,18 @@ export interface UseJapaStorageReturn {
   dailyRecords: Record<string, DailyRecord>;
   todayRecord: DailyRecord;
   stats: SadhanaStats;
+  elapsedSeconds: number;
+  isTimerRunning: boolean;
+  isTimerPaused: boolean;
+  lastRoundSeconds: number | null;
+  roundDurationsHistory: number[];
+  avgRoundSeconds: number | null;
+  completedRoundBanner: CompletedRoundBanner | null;
   incrementBead: () => BeadTapResult;
   undoBead: () => boolean;
   resetCurrentRound: () => void;
+  toggleTimerPause: () => void;
+  resetRoundTimer: () => void;
   setDailyGoal: (goal: number) => void;
   setSadhanaPublic: (isPublic: boolean) => void;
   resetAllLocalData: () => Promise<void>;
@@ -185,8 +228,91 @@ function useJapaStorageInternal(): UseJapaStorageReturn {
   const [state, setState] = useState<JapaPersistedState>(() => createInitialState());
   const [isLoaded, setIsLoaded] = useState(false);
 
+  const [elapsedSeconds, setElapsedSeconds] = useState(0);
+  const [isTimerRunning, setIsTimerRunning] = useState(false);
+  const [isTimerPaused, setIsTimerPaused] = useState(false);
+  const [lastRoundSeconds, setLastRoundSeconds] = useState<number | null>(null);
+  const [roundDurationsHistory, setRoundDurationsHistory] = useState<number[]>([]);
+  const [completedRoundBanner, setCompletedRoundBanner] =
+    useState<CompletedRoundBanner | null>(null);
+
   const stateRef = useRef<JapaPersistedState>(state);
   const persistChainRef = useRef<Promise<void>>(Promise.resolve());
+  const accumulatedMsRef = useRef(0);
+  const segmentStartMsRef = useRef<number | null>(null);
+  const lastBeadTapMsRef = useRef<number | null>(null);
+  const isTimerRunningRef = useRef(false);
+  const isTimerPausedRef = useRef(false);
+  const historyRef = useRef<number[]>([]);
+  const bannerTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
+
+  const getCurrentElapsedMs = useCallback(() => {
+    const activeMs =
+      segmentStartMsRef.current !== null
+        ? Math.max(0, Date.now() - segmentStartMsRef.current)
+        : 0;
+    return accumulatedMsRef.current + activeMs;
+  }, []);
+
+  const pauseTimer = useCallback(() => {
+    if (!isTimerRunningRef.current) return;
+    const totalMs = getCurrentElapsedMs();
+    accumulatedMsRef.current = totalMs;
+    segmentStartMsRef.current = null;
+    isTimerRunningRef.current = false;
+    isTimerPausedRef.current = true;
+    setElapsedSeconds(Math.floor(totalMs / 1000));
+    setIsTimerRunning(false);
+    setIsTimerPaused(true);
+  }, [getCurrentElapsedMs]);
+
+  const startOrResumeTimer = useCallback((freshStart: boolean) => {
+    const now = Date.now();
+    if (freshStart) {
+      accumulatedMsRef.current = 0;
+      setElapsedSeconds(0);
+    }
+    segmentStartMsRef.current = now;
+    lastBeadTapMsRef.current = now;
+    isTimerRunningRef.current = true;
+    isTimerPausedRef.current = false;
+    setIsTimerRunning(true);
+    setIsTimerPaused(false);
+  }, []);
+
+  const resetRoundTimer = useCallback(() => {
+    accumulatedMsRef.current = 0;
+    segmentStartMsRef.current = null;
+    lastBeadTapMsRef.current = null;
+    isTimerRunningRef.current = false;
+    isTimerPausedRef.current = false;
+    setElapsedSeconds(0);
+    setIsTimerRunning(false);
+    setIsTimerPaused(false);
+    if (bannerTimerRef.current) {
+      clearTimeout(bannerTimerRef.current);
+      bannerTimerRef.current = null;
+    }
+    setCompletedRoundBanner(null);
+  }, []);
+
+  const toggleTimerPause = useCallback(() => {
+    if (isTimerRunningRef.current) {
+      pauseTimer();
+      return;
+    }
+    if (stateRef.current.currentBeads > 0 || accumulatedMsRef.current > 0) {
+      startOrResumeTimer(false);
+    }
+  }, [pauseTimer, startOrResumeTimer]);
+
+  useEffect(() => {
+    return () => {
+      if (bannerTimerRef.current) {
+        clearTimeout(bannerTimerRef.current);
+      }
+    };
+  }, []);
 
   const enqueuePersist = useCallback((nextState: JapaPersistedState) => {
     const serialized = JSON.stringify(nextState);
@@ -212,10 +338,26 @@ function useJapaStorageInternal(): UseJapaStorageReturn {
 
     async function hydrate() {
       try {
-        const storedV2 = await AsyncStorage.getItem(STORAGE_KEY_V2);
+        const [storedV2, storedLastRound, storedHistory] = await Promise.all([
+          AsyncStorage.getItem(STORAGE_KEY_V2),
+          AsyncStorage.getItem(LAST_ROUND_SECONDS_KEY),
+          AsyncStorage.getItem(ROUND_DURATIONS_HISTORY_KEY),
+        ]);
         const storedJson = storedV2 ?? (await AsyncStorage.getItem(LEGACY_STORAGE_KEY_V1));
         const migratedFromV1 = !storedV2 && Boolean(storedJson);
         const todayKey = getLocalDateKey();
+
+        if (isMounted) {
+          if (storedLastRound) {
+            const parsedLast = sanitizeLastRoundSeconds(JSON.parse(storedLastRound));
+            setLastRoundSeconds(parsedLast);
+          }
+          if (storedHistory) {
+            const parsedHistory = sanitizeDurationHistory(JSON.parse(storedHistory));
+            historyRef.current = parsedHistory;
+            setRoundDurationsHistory(parsedHistory);
+          }
+        }
 
         if (!storedJson) {
           const initial = createInitialState(todayKey);
@@ -258,9 +400,33 @@ function useJapaStorageInternal(): UseJapaStorageReturn {
     };
   }, [enqueuePersist]);
 
-  // Re-check calendar day rollover when app returns from background
+  // Tick elapsed seconds & auto-pause after 25s of inactivity
+  useEffect(() => {
+    if (!isTimerRunning) return;
+
+    const intervalId = setInterval(() => {
+      if (
+        lastBeadTapMsRef.current !== null &&
+        Date.now() - lastBeadTapMsRef.current >= INACTIVITY_PAUSE_MS
+      ) {
+        pauseTimer();
+        return;
+      }
+      setElapsedSeconds(Math.floor(getCurrentElapsedMs() / 1000));
+    }, 500);
+
+    return () => {
+      clearInterval(intervalId);
+    };
+  }, [getCurrentElapsedMs, isTimerRunning, pauseTimer]);
+
+  // Auto-pause when backgrounded/inactive and check calendar rollover on return
   useEffect(() => {
     const subscription = AppState.addEventListener('change', (nextAppState) => {
+      if (nextAppState === 'background' || nextAppState === 'inactive') {
+        pauseTimer();
+        return;
+      }
       if (nextAppState !== 'active' || !isLoaded) {
         return;
       }
@@ -268,13 +434,14 @@ function useJapaStorageInternal(): UseJapaStorageReturn {
       const { nextState, rolledOver } = rolloverIfNeeded(stateRef.current, todayKey);
       if (rolledOver) {
         commitState(nextState);
+        resetRoundTimer();
       }
     });
 
     return () => {
       subscription.remove();
     };
-  }, [commitState, isLoaded]);
+  }, [commitState, isLoaded, pauseTimer, resetRoundTimer]);
 
   const incrementBead = useCallback((): BeadTapResult => {
     const todayKey = getLocalDateKey();
@@ -285,6 +452,41 @@ function useJapaStorageInternal(): UseJapaStorageReturn {
 
     const nextBeadCount = base.currentBeads + 1;
     if (nextBeadCount >= BEADS_PER_ROUND) {
+      const durationSec = Math.max(1, Math.round(getCurrentElapsedMs() / 1000));
+      accumulatedMsRef.current = 0;
+      segmentStartMsRef.current = null;
+      lastBeadTapMsRef.current = null;
+      isTimerRunningRef.current = false;
+      isTimerPausedRef.current = false;
+      setIsTimerRunning(false);
+      setIsTimerPaused(false);
+      setElapsedSeconds(durationSec);
+
+      const nextHistory = [...historyRef.current, durationSec].slice(
+        -MAX_ROUND_DURATION_HISTORY
+      );
+      historyRef.current = nextHistory;
+      setLastRoundSeconds(durationSec);
+      setRoundDurationsHistory(nextHistory);
+
+      const nextAvgSec = computeAverageSeconds(nextHistory);
+      if (bannerTimerRef.current) {
+        clearTimeout(bannerTimerRef.current);
+      }
+      setCompletedRoundBanner({ durationSec, avgSec: nextAvgSec });
+      bannerTimerRef.current = setTimeout(() => {
+        setCompletedRoundBanner(null);
+        bannerTimerRef.current = null;
+      }, COMPLETED_BANNER_DURATION_MS);
+
+      AsyncStorage.setItem(LAST_ROUND_SECONDS_KEY, JSON.stringify(durationSec)).catch(
+        (error) => console.warn('Failed to persist last round duration:', error)
+      );
+      AsyncStorage.setItem(
+        ROUND_DURATIONS_HISTORY_KEY,
+        JSON.stringify(nextHistory)
+      ).catch((error) => console.warn('Failed to persist round duration history:', error));
+
       const nextRounds = base.completedRoundsToday + 1;
       const nextRecord = buildDailyRecord(todayKey, nextRounds, base.dailyGoal);
       const updated: JapaPersistedState = {
@@ -305,6 +507,14 @@ function useJapaStorageInternal(): UseJapaStorageReturn {
       };
     }
 
+    if (base.currentBeads === 0) {
+      startOrResumeTimer(true);
+    } else if (!isTimerRunningRef.current) {
+      startOrResumeTimer(false);
+    } else {
+      lastBeadTapMsRef.current = Date.now();
+    }
+
     const updated: JapaPersistedState = {
       ...base,
       currentBeads: nextBeadCount,
@@ -316,13 +526,14 @@ function useJapaStorageInternal(): UseJapaStorageReturn {
       pointsEarnedToday: prevRecord.pointsEarned,
       goalJustMet: false,
     };
-  }, [commitState]);
+  }, [commitState, getCurrentElapsedMs, startOrResumeTimer]);
 
   const undoBead = useCallback((): boolean => {
     const todayKey = getLocalDateKey();
     const { nextState: base, rolledOver } = rolloverIfNeeded(stateRef.current, todayKey);
     if (rolledOver) {
       commitState(base);
+      resetRoundTimer();
       return false;
     }
 
@@ -330,21 +541,29 @@ function useJapaStorageInternal(): UseJapaStorageReturn {
       return false;
     }
 
+    const nextBeads = base.currentBeads - 1;
+    if (nextBeads === 0) {
+      resetRoundTimer();
+    } else if (isTimerRunningRef.current) {
+      lastBeadTapMsRef.current = Date.now();
+    }
+
     commitState({
       ...base,
-      currentBeads: base.currentBeads - 1,
+      currentBeads: nextBeads,
     });
     return true;
-  }, [commitState]);
+  }, [commitState, resetRoundTimer]);
 
   const resetCurrentRound = useCallback(() => {
     const todayKey = getLocalDateKey();
     const { nextState: base } = rolloverIfNeeded(stateRef.current, todayKey);
+    resetRoundTimer();
     commitState({
       ...base,
       currentBeads: 0,
     });
-  }, [commitState]);
+  }, [commitState, resetRoundTimer]);
 
   const setDailyGoal = useCallback(
     (goal: number) => {
@@ -387,13 +606,19 @@ function useJapaStorageInternal(): UseJapaStorageReturn {
     const freshState = createInitialState(todayKey);
     stateRef.current = freshState;
     setState(freshState);
+    resetRoundTimer();
+    historyRef.current = [];
+    setLastRoundSeconds(null);
+    setRoundDurationsHistory([]);
     try {
       await AsyncStorage.removeItem(LEGACY_STORAGE_KEY_V1);
+      await AsyncStorage.removeItem(LAST_ROUND_SECONDS_KEY);
+      await AsyncStorage.removeItem(ROUND_DURATIONS_HISTORY_KEY);
       await AsyncStorage.setItem(STORAGE_KEY_V2, JSON.stringify(freshState));
     } catch (error) {
       console.warn('Failed to reset local Japa data:', error);
     }
-  }, []);
+  }, [resetRoundTimer]);
 
   const mergeRemoteRecords = useCallback(
     (mergedRecords: Record<string, DailyRecord>) => {
@@ -425,6 +650,11 @@ function useJapaStorageInternal(): UseJapaStorageReturn {
     [state.dailyRecords, state.lastActiveDate]
   );
 
+  const avgRoundSeconds = useMemo(
+    () => computeAverageSeconds(roundDurationsHistory),
+    [roundDurationsHistory]
+  );
+
   return {
     isLoaded,
     currentBeads: state.currentBeads,
@@ -435,9 +665,18 @@ function useJapaStorageInternal(): UseJapaStorageReturn {
     dailyRecords: state.dailyRecords,
     todayRecord,
     stats,
+    elapsedSeconds,
+    isTimerRunning,
+    isTimerPaused,
+    lastRoundSeconds,
+    roundDurationsHistory,
+    avgRoundSeconds,
+    completedRoundBanner,
     incrementBead,
     undoBead,
     resetCurrentRound,
+    toggleTimerPause,
+    resetRoundTimer,
     setDailyGoal,
     setSadhanaPublic,
     resetAllLocalData,

@@ -17,6 +17,7 @@ export interface FloatingPosition {
 
 const CIRCLE_MODE_STORAGE_KEY = '@japa/circle_mode_v1';
 const FLOATING_POS_STORAGE_KEY = '@japa/circle_floating_pos_v1';
+const SHOW_ROUND_TIMER_STORAGE_KEY = '@japa/show_round_timer_v1';
 
 function isValidCircleMode(val: unknown): val is CircleMode {
   return val === 'fixed' || val === 'draggable';
@@ -51,10 +52,13 @@ interface AppSettingsContextValue {
   isLoaded: boolean;
   circleMode: CircleMode;
   floatingPos: FloatingPosition | null;
+  showRoundTimer: boolean;
   setCircleMode: (mode: CircleMode) => void;
   toggleCircleMode: () => void;
   setFloatingPos: (pos: FloatingPosition) => void;
   resetFloatingPos: () => void;
+  setShowRoundTimer: (show: boolean) => void;
+  toggleShowRoundTimer: () => void;
 }
 
 const AppSettingsContext = createContext<AppSettingsContextValue | null>(null);
@@ -62,8 +66,10 @@ const AppSettingsContext = createContext<AppSettingsContextValue | null>(null);
 // Module-level fallback store so Fast Refresh before RootLayout remounts never crashes.
 let fallbackCircleMode: CircleMode = 'fixed';
 let fallbackFloatingPos: FloatingPosition | null = null;
+let fallbackShowRoundTimer = true;
 const fallbackModeListeners = new Set<(mode: CircleMode) => void>();
 const fallbackPosListeners = new Set<(pos: FloatingPosition | null) => void>();
+const fallbackTimerListeners = new Set<(show: boolean) => void>();
 
 function notifyFallbackMode(mode: CircleMode) {
   fallbackCircleMode = mode;
@@ -75,13 +81,22 @@ function notifyFallbackPos(pos: FloatingPosition | null) {
   fallbackPosListeners.forEach((listener) => listener(pos));
 }
 
+function notifyFallbackShowTimer(show: boolean) {
+  fallbackShowRoundTimer = show;
+  fallbackTimerListeners.forEach((listener) => listener(show));
+}
+
 export function AppSettingsProvider({ children }: { children: React.ReactNode }) {
   const [isLoaded, setIsLoaded] = useState(false);
   const [circleMode, setCircleModeState] = useState<CircleMode>(fallbackCircleMode);
   const [floatingPos, setFloatingPosState] = useState<FloatingPosition | null>(
     fallbackFloatingPos
   );
+  const [showRoundTimer, setShowRoundTimerState] = useState<boolean>(
+    fallbackShowRoundTimer
+  );
   const circleModeRef = useRef<CircleMode>(fallbackCircleMode);
+  const showRoundTimerRef = useRef<boolean>(fallbackShowRoundTimer);
 
   useEffect(() => {
     let active = true;
@@ -89,8 +104,9 @@ export function AppSettingsProvider({ children }: { children: React.ReactNode })
     Promise.all([
       AsyncStorage.getItem(CIRCLE_MODE_STORAGE_KEY),
       AsyncStorage.getItem(FLOATING_POS_STORAGE_KEY),
+      AsyncStorage.getItem(SHOW_ROUND_TIMER_STORAGE_KEY),
     ])
-      .then(([storedMode, storedPos]) => {
+      .then(([storedMode, storedPos, storedShowTimer]) => {
         if (!active) return;
 
         if (isValidCircleMode(storedMode)) {
@@ -103,6 +119,13 @@ export function AppSettingsProvider({ children }: { children: React.ReactNode })
         if (parsedPos) {
           setFloatingPosState(parsedPos);
           notifyFallbackPos(parsedPos);
+        }
+
+        if (storedShowTimer !== null) {
+          const nextShow = storedShowTimer !== 'false';
+          showRoundTimerRef.current = nextShow;
+          setShowRoundTimerState(nextShow);
+          notifyFallbackShowTimer(nextShow);
         }
       })
       .catch((error) => {
@@ -156,16 +179,34 @@ export function AppSettingsProvider({ children }: { children: React.ReactNode })
     });
   }, []);
 
+  const setShowRoundTimer = useCallback((show: boolean) => {
+    showRoundTimerRef.current = show;
+    setShowRoundTimerState(show);
+    notifyFallbackShowTimer(show);
+    AsyncStorage.setItem(SHOW_ROUND_TIMER_STORAGE_KEY, String(show)).catch(
+      (error) => {
+        console.warn('Failed to save round timer setting:', error);
+      }
+    );
+  }, []);
+
+  const toggleShowRoundTimer = useCallback(() => {
+    setShowRoundTimer(!showRoundTimerRef.current);
+  }, [setShowRoundTimer]);
+
   return (
     <AppSettingsContext.Provider
       value={{
         isLoaded,
         circleMode,
         floatingPos,
+        showRoundTimer,
         setCircleMode,
         toggleCircleMode,
         setFloatingPos,
         resetFloatingPos,
+        setShowRoundTimer,
+        toggleShowRoundTimer,
       }}
     >
       {children}
@@ -179,14 +220,19 @@ export function useAppSettings(): AppSettingsContextValue {
   const [localPos, setLocalPos] = useState<FloatingPosition | null>(
     fallbackFloatingPos
   );
+  const [localShowTimer, setLocalShowTimer] = useState<boolean>(
+    fallbackShowRoundTimer
+  );
 
   useEffect(() => {
     if (ctx) return;
     fallbackModeListeners.add(setLocalMode);
     fallbackPosListeners.add(setLocalPos);
+    fallbackTimerListeners.add(setLocalShowTimer);
     return () => {
       fallbackModeListeners.delete(setLocalMode);
       fallbackPosListeners.delete(setLocalPos);
+      fallbackTimerListeners.delete(setLocalShowTimer);
     };
   }, [ctx]);
 
@@ -212,6 +258,17 @@ export function useAppSettings(): AppSettingsContextValue {
     AsyncStorage.removeItem(FLOATING_POS_STORAGE_KEY).catch(() => {});
   }, []);
 
+  const fallbackSetShowTimer = useCallback((show: boolean) => {
+    notifyFallbackShowTimer(show);
+    AsyncStorage.setItem(SHOW_ROUND_TIMER_STORAGE_KEY, String(show)).catch(
+      () => {}
+    );
+  }, []);
+
+  const fallbackToggleShowTimer = useCallback(() => {
+    fallbackSetShowTimer(!fallbackShowRoundTimer);
+  }, [fallbackSetShowTimer]);
+
   if (ctx) {
     return ctx;
   }
@@ -220,10 +277,13 @@ export function useAppSettings(): AppSettingsContextValue {
     isLoaded: true,
     circleMode: localMode,
     floatingPos: localPos,
+    showRoundTimer: localShowTimer,
     setCircleMode: fallbackSetMode,
     toggleCircleMode: fallbackToggleMode,
     setFloatingPos: fallbackSetPos,
     resetFloatingPos: fallbackResetPos,
+    setShowRoundTimer: fallbackSetShowTimer,
+    toggleShowRoundTimer: fallbackToggleShowTimer,
   };
 }
 

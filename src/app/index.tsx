@@ -11,6 +11,7 @@ import { GoalModal } from '@/components/GoalModal';
 import { GoalProgress } from '@/components/GoalProgress';
 import { HeaderBar } from '@/components/HeaderBar';
 import { ResetConfirmModal } from '@/components/ResetConfirmModal';
+import { RoundTimerPill } from '@/components/RoundTimerPill';
 import { ShareSanghaModal } from '@/components/ShareSanghaModal';
 import { ThemedScreenBackground } from '@/components/ThemedScreenBackground';
 import { useAppSettings } from '@/hooks/useAppSettings';
@@ -177,6 +178,7 @@ export default function ChantingScreen() {
             dailyGoal={dailyGoal}
             onEditGoal={() => setGoalModalVisible(true)}
           />
+          <RoundTimerPill />
         </View>
 
         <View style={styles.heroSection}>
