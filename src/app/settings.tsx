@@ -17,6 +17,7 @@ import { HeaderBar } from '@/components/HeaderBar';
 import { ThemedScreenBackground } from '@/components/ThemedScreenBackground';
 import { useAppSettings } from '@/hooks/useAppSettings';
 import { useJapaStorage } from '@/hooks/useJapaStorage';
+import { useVoiceSettings } from '@/hooks/useVoiceSettings';
 import { useTheme } from '@/theme/ThemeContext';
 import { FONTS, RADII, SPACING } from '@/theme/tokens';
 import { triggerSelectionHaptic } from '@/utils/haptics';
@@ -27,6 +28,7 @@ export default function SettingsScreen() {
   const { colors } = useTheme();
   const { stats } = useJapaStorage();
   const { circleMode, setCircleMode, resetFloatingPos } = useAppSettings();
+  const { isVoiceMuted, setVoiceMuted, completionVoice } = useVoiceSettings();
 
   const [drawerVisible, setDrawerVisible] = useState(false);
   const [resetConfirmed, setResetConfirmed] = useState(false);
@@ -69,6 +71,17 @@ export default function SettingsScreen() {
       resetTimerRef.current = null;
     }, RESET_FEEDBACK_DURATION_MS);
   };
+
+  const handleToggleVoiceCues = (enabled: boolean) => {
+    triggerSelectionHaptic();
+    setVoiceMuted(!enabled);
+  };
+
+  const voiceCueSubtitle = isVoiceMuted
+    ? 'Muted (quiet mode)'
+    : completionVoice === 'gauranga'
+      ? '“Hare Krishna” & “Gauranga”'
+      : '“Hare Krishna” & “Hari Bol”';
 
   return (
     <ThemedScreenBackground>
@@ -128,7 +141,10 @@ export default function SettingsScreen() {
 
           <ScrollView
             showsVerticalScrollIndicator={false}
-            contentContainerStyle={styles.scrollContent}
+            contentContainerStyle={[
+              styles.scrollContent,
+              { paddingBottom: isDraggable ? 180 : SPACING.xl * 2 },
+            ]}
           >
             {/* Card 1 — Chanting Circle Layout */}
             <View
@@ -322,7 +338,90 @@ export default function SettingsScreen() {
               ) : null}
             </View>
 
-            {/* Card 2 — Round Completion Voice */}
+            {/* Card 2 — Voice Cues */}
+            <View
+              style={[
+                styles.card,
+                {
+                  backgroundColor: colors.surfaceCard,
+                  borderColor: colors.cardBorder,
+                },
+                hasCoolShadow && {
+                  shadowColor: colors.cardShadowColor,
+                  shadowOpacity: 0.16,
+                  shadowRadius: 12,
+                  shadowOffset: { width: 0, height: 6 },
+                  elevation: 4,
+                },
+              ]}
+            >
+              <View style={styles.cardHeader}>
+                <View style={styles.cardTitleRow}>
+                  <View
+                    style={[
+                      styles.iconBadge,
+                      {
+                        backgroundColor: isVoiceMuted
+                          ? colors.surfaceRecessed
+                          : colors.primarySoft,
+                        borderColor: isVoiceMuted
+                          ? colors.border
+                          : colors.goldSoft,
+                      },
+                    ]}
+                  >
+                    <Ionicons
+                      name={
+                        isVoiceMuted
+                          ? 'volume-mute-outline'
+                          : 'volume-high-outline'
+                      }
+                      size={18}
+                      color={isVoiceMuted ? colors.textMuted : colors.primary}
+                    />
+                  </View>
+
+                  <View style={styles.cardTitleCol}>
+                    <Text style={[styles.cardTitle, { color: colors.textPrimary }]}>
+                      Voice Cues
+                    </Text>
+                    <Text
+                      style={[
+                        styles.cardEyebrow,
+                        {
+                          color: isVoiceMuted ? colors.textMuted : colors.gold,
+                        },
+                      ]}
+                    >
+                      {voiceCueSubtitle}
+                    </Text>
+                  </View>
+                </View>
+
+                <Switch
+                  value={!isVoiceMuted}
+                  onValueChange={handleToggleVoiceCues}
+                  trackColor={{
+                    false: colors.border,
+                    true: colors.primarySoft,
+                  }}
+                  thumbColor={
+                    !isVoiceMuted ? colors.primary : colors.surfaceElevated
+                  }
+                  ios_backgroundColor={colors.border}
+                  accessibilityLabel={
+                    isVoiceMuted ? 'Enable voice cues' : 'Mute voice cues'
+                  }
+                />
+              </View>
+
+              <Text style={[styles.helperText, { color: colors.textSecondary }]}>
+                Spoken devotional cues play gently during reminders and chanting
+                milestones when enabled.
+              </Text>
+            </View>
+
+            {/* Card 3 — Round Completion Voice */}
             <CompletionVoiceSelector />
           </ScrollView>
         </View>

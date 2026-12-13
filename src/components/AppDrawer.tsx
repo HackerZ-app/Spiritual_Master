@@ -15,13 +15,11 @@ import {
 } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
-import { CompletionVoiceSelector } from '@/components/CompletionVoiceSelector';
 import { DevoteeAvatar } from '@/components/DevoteeAvatar';
 import { useAppSettings } from '@/hooks/useAppSettings';
 import { useAppUpdates } from '@/hooks/useAppUpdates';
 import { useAuth } from '@/hooks/useAuth';
 import { useJapaStorage } from '@/hooks/useJapaStorage';
-import { useVoiceSettings } from '@/hooks/useVoiceSettings';
 import { useTheme } from '@/theme/ThemeContext';
 import { FONTS, RADII, SPACING } from '@/theme/tokens';
 import { isAdminUser } from '@/utils/admin';
@@ -56,7 +54,6 @@ export function AppDrawer({ visible, onClose }: AppDrawerProps) {
   const { colors, theme } = useTheme();
   const { user, profile } = useAuth();
   const { stats } = useJapaStorage();
-  const { isVoiceMuted, toggleVoiceMuted, completionVoice } = useVoiceSettings();
   const { circleMode } = useAppSettings();
   const {
     status: updateStatus,
@@ -402,80 +399,6 @@ export function AppDrawer({ visible, onClose }: AppDrawerProps) {
           </ScrollView>
 
           <View style={styles.bottomControls}>
-            {/* Voice Cues Mute/Unmute Toggle */}
-            <Pressable
-              onPress={() => {
-                triggerSelectionHaptic();
-                toggleVoiceMuted();
-              }}
-              style={({ pressed }) => [
-                styles.voiceToggleCard,
-                {
-                  backgroundColor: colors.surface,
-                  borderColor: colors.borderSubtle,
-                },
-                pressed && { backgroundColor: colors.primarySoft },
-              ]}
-              accessibilityRole="switch"
-              accessibilityState={{ checked: !isVoiceMuted }}
-              accessibilityLabel={
-                isVoiceMuted ? 'Unmute voice cues' : 'Mute voice cues'
-              }
-            >
-              <View
-                style={[
-                  styles.navIconBox,
-                  {
-                    backgroundColor: isVoiceMuted
-                      ? colors.surfaceElevated
-                      : colors.primarySoft,
-                  },
-                ]}
-              >
-                <Ionicons
-                  name={isVoiceMuted ? 'volume-mute-outline' : 'volume-high-outline'}
-                  size={18}
-                  color={isVoiceMuted ? colors.textMuted : colors.primary}
-                />
-              </View>
-
-              <View style={styles.navTextCol}>
-                <Text style={[styles.navLabel, { color: colors.textPrimary }]}>
-                  Voice Cues
-                </Text>
-                <Text style={[styles.navSublabel, { color: colors.textMuted }]}>
-                  {isVoiceMuted
-                    ? 'Muted (quiet mode)'
-                    : completionVoice === 'gauranga'
-                      ? '“Hare Krishna” & “Gauranga”'
-                      : '“Hare Krishna” & “Hari Bol”'}
-                </Text>
-              </View>
-
-              <View
-                style={[
-                  styles.voiceStatePill,
-                  {
-                    backgroundColor: isVoiceMuted
-                      ? colors.surfaceElevated
-                      : colors.primarySoft,
-                    borderColor: isVoiceMuted ? colors.border : colors.goldSoft,
-                  },
-                ]}
-              >
-                <Text
-                  style={[
-                    styles.voiceStateText,
-                    { color: isVoiceMuted ? colors.textMuted : colors.primary },
-                  ]}
-                >
-                  {isVoiceMuted ? 'Muted' : 'On'}
-                </Text>
-              </View>
-            </Pressable>
-
-            <CompletionVoiceSelector compact />
-
             {/* App OTA Update Action */}
             <Pressable
               onPress={() => {
@@ -484,7 +407,7 @@ export function AppDrawer({ visible, onClose }: AppDrawerProps) {
               }}
               disabled={isUpdateBusy}
               style={({ pressed }) => [
-                styles.voiceToggleCard,
+                styles.updateCard,
                 {
                   backgroundColor: hasUpdate ? colors.primarySoft : colors.surface,
                   borderColor: hasUpdate ? colors.goldSoft : colors.borderSubtle,
@@ -565,7 +488,7 @@ export function AppDrawer({ visible, onClose }: AppDrawerProps) {
 
               <View
                 style={[
-                  styles.voiceStatePill,
+                  styles.updatePill,
                   {
                     backgroundColor: hasUpdate
                       ? colors.primary
@@ -576,7 +499,7 @@ export function AppDrawer({ visible, onClose }: AppDrawerProps) {
               >
                 <Text
                   style={[
-                    styles.voiceStateText,
+                    styles.updatePillText,
                     {
                       color: hasUpdate
                         ? colors.textOnAccent
@@ -742,7 +665,7 @@ const styles = StyleSheet.create({
     alignItems: 'center',
     gap: 2,
   },
-  voiceToggleCard: {
+  updateCard: {
     flexDirection: 'row',
     alignItems: 'center',
     gap: 12,
@@ -751,13 +674,13 @@ const styles = StyleSheet.create({
     borderRadius: RADII.md,
     borderWidth: 1,
   },
-  voiceStatePill: {
+  updatePill: {
     borderWidth: 1,
     paddingHorizontal: 9,
     paddingVertical: 4,
     borderRadius: RADII.full,
   },
-  voiceStateText: {
+  updatePillText: {
     fontFamily: FONTS.sansSemiBold,
     fontSize: 11,
   },

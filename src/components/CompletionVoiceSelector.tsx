@@ -80,7 +80,7 @@ export function CompletionVoiceSelector({
       {!compact ? (
         <Text style={[styles.subtitle, { color: colors.textSecondary }]}>
           {isVoiceMuted
-            ? 'Voice cues are currently muted (unmute in the menu drawer for automatic round audio).'
+            ? 'Voice cues are currently muted (enable Voice Cues in Settings for automatic round audio).'
             : 'Spoken warmly when you complete bead 108.'}
         </Text>
       ) : null}

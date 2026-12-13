@@ -150,7 +150,7 @@ export default function RemindersScreen() {
       setTestFeedback({
         ok: true,
         text: isVoiceMuted
-          ? 'Voice cues are muted. Unmute in the menu drawer to preview "Hare Krishna" audio.'
+          ? 'Voice cues are muted. Unmute in Settings to preview "Hare Krishna" audio.'
           : 'Spoke "Hare Krishna" preview! Scheduled push alerts deliver on iOS and Android.',
       });
     } else {
