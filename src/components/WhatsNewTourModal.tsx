@@ -215,12 +215,13 @@ function WhatsNewTourModalContent({
   );
 
   return (
-    <Pressable
-      style={[styles.backdrop, { backgroundColor: colors.overlay }]}
-      onPress={handleDismiss}
-      accessibilityRole="button"
-      accessibilityLabel="Dismiss What's New tour"
-    >
+    <View style={styles.backdrop}>
+      <Pressable
+        style={[StyleSheet.absoluteFill, { backgroundColor: colors.overlay }]}
+        onPress={handleDismiss}
+        accessibilityRole="button"
+        accessibilityLabel="Dismiss What's New tour"
+      />
       <Animated.View
         style={[
           styles.dialogWrap,
@@ -231,7 +232,7 @@ function WhatsNewTourModalContent({
           },
         ]}
       >
-        <Pressable
+        <View
           style={[
             styles.dialog,
             {
@@ -240,7 +241,6 @@ function WhatsNewTourModalContent({
               shadowColor: colors.cardShadowColor ?? colors.textPrimary,
             },
           ]}
-          onPress={(e) => e.stopPropagation()}
         >
           {/* Header Row: Version Pill + Skip */}
           <View style={styles.headerRow}>
@@ -382,9 +382,9 @@ function WhatsNewTourModalContent({
               </Pressable>
             </View>
           </View>
-        </Pressable>
+        </View>
       </Animated.View>
-    </Pressable>
+    </View>
   );
 }
 
