@@ -1,13 +1,12 @@
 import { router } from 'expo-router';
 import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
-import { ActivityIndicator, ScrollView, StyleSheet, Text, View } from 'react-native';
+import { ActivityIndicator, StyleSheet, Text, View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 
 import { AppDrawer } from '@/components/AppDrawer';
 import { BeadCounter } from '@/components/BeadCounter';
 import { CelebrationBanner } from '@/components/CelebrationBanner';
 import { ControlsBar } from '@/components/ControlsBar';
-import { DailyShlokaCard } from '@/components/DailyShlokaCard';
 import { GoalModal } from '@/components/GoalModal';
 import { GoalProgress } from '@/components/GoalProgress';
 import { HeaderBar } from '@/components/HeaderBar';
@@ -146,11 +145,7 @@ export default function ChantingScreen() {
         style={styles.safeArea}
         edges={['top', 'bottom', 'left', 'right']}
       >
-      <ScrollView
-        style={styles.screenScroll}
-        contentContainerStyle={styles.screen}
-        showsVerticalScrollIndicator={false}
-      >
+      <View style={styles.screen}>
         <CelebrationBanner
           visible={celebrationVisible}
           completedRounds={celebrationRounds}
@@ -185,7 +180,6 @@ export default function ChantingScreen() {
             onEditGoal={() => setGoalModalVisible(true)}
           />
           <RoundTimerPill />
-          <DailyShlokaCard />
         </View>
 
         <View style={styles.heroSection}>
@@ -208,7 +202,7 @@ export default function ChantingScreen() {
             onResetPress={() => setResetModalVisible(true)}
           />
         </View>
-      </ScrollView>
+      </View>
 
       <GoalModal
         visible={goalModalVisible}
@@ -247,12 +241,8 @@ const styles = StyleSheet.create({
   safeArea: {
     flex: 1,
   },
-  screenScroll: {
-    flex: 1,
-    width: '100%',
-  },
   screen: {
-    flexGrow: 1,
+    flex: 1,
     width: '100%',
     maxWidth: 480,
     alignSelf: 'center',
@@ -260,7 +250,6 @@ const styles = StyleSheet.create({
     paddingTop: SPACING.sm,
     paddingBottom: SPACING.md,
     justifyContent: 'space-between',
-    gap: SPACING.sm,
   },
   topSection: {
     gap: SPACING.sm + 4,
