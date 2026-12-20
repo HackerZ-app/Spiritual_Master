@@ -1,3 +1,5 @@
+import { getSadhanaDateKey } from '@/utils/sadhanaDay';
+
 /**
  * Returns the local calendar date formatted as YYYY-MM-DD.
  * Uses local year/month/day rather than UTC to respect the user's calendar day.
@@ -40,10 +42,10 @@ export function diffDaysBetweenKeys(earlierKey: string, laterKey: string): numbe
 }
 
 /**
- * Formats a local date cleanly for the header (e.g., "Wednesday, Dec 2").
+ * Formats the active Sadhana day (3:00 AM – 3:00 AM local) cleanly for the header.
  */
 export function formatDisplayDate(date: Date = new Date()): string {
-  return date.toLocaleDateString(undefined, {
+  return parseDateKey(getSadhanaDateKey(date)).toLocaleDateString(undefined, {
     weekday: 'long',
     month: 'short',
     day: 'numeric',

@@ -147,6 +147,9 @@ export default function SettingsScreen() {
               <Text style={[styles.sectionSubtitle, { color: colors.textSecondary }]}>
                 Customize your chanting bead layout & voice cues
               </Text>
+              <Text style={[styles.sadhanaDayNote, { color: colors.textMuted }]}>
+                Sadhana day runs 3:00 AM – 3:00 AM
+              </Text>
             </View>
           </View>
 
@@ -561,6 +564,11 @@ const styles = StyleSheet.create({
     fontFamily: FONTS.sansRegular,
     fontSize: 12,
     marginTop: 1,
+  },
+  sadhanaDayNote: {
+    fontFamily: FONTS.sansRegular,
+    fontSize: 11,
+    marginTop: 2,
   },
   scrollContent: {
     gap: SPACING.md,

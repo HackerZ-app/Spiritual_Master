@@ -2,6 +2,7 @@ import { Ionicons } from '@expo/vector-icons';
 import React from 'react';
 import { Pressable, StyleSheet, Text, View } from 'react-native';
 
+import { MantraBanner } from '@/components/MantraBanner';
 import { useAppUpdates } from '@/hooks/useAppUpdates';
 import { useTheme } from '@/theme/ThemeContext';
 import { FONTS, RADII, SPACING } from '@/theme/tokens';
@@ -12,6 +13,7 @@ interface HeaderBarProps {
   streakDays?: number;
   totalPoints?: number;
   hasUpdate?: boolean;
+  enableIntroMantra?: boolean;
   onPressMenu?: () => void;
   onPressSadhana?: () => void;
 }
@@ -22,6 +24,7 @@ export function HeaderBar({
   streakDays = 0,
   totalPoints = 0,
   hasUpdate,
+  enableIntroMantra = false,
   onPressMenu,
   onPressSadhana,
 }: HeaderBarProps) {
@@ -177,33 +180,7 @@ export function HeaderBar({
         </Pressable>
       </View>
 
-      <View
-        style={[
-          styles.mantraCard,
-          {
-            backgroundColor: hasCoolShadow ? colors.surfaceCard : colors.surface,
-            borderColor: hasCoolShadow ? colors.cardBorder : colors.borderSubtle,
-            borderRadius: hasCoolShadow ? 20 : RADII.md,
-          },
-          hasCoolShadow && {
-            shadowColor: colors.cardShadowColor,
-            shadowOpacity: 0.18,
-            shadowRadius: 12,
-            shadowOffset: { width: 0, height: 8 },
-            elevation: 4,
-          },
-        ]}
-      >
-        <View style={styles.ornamentRow}>
-          <View style={[styles.ornamentLine, { backgroundColor: colors.goldSoft }]} />
-          <View style={[styles.ornamentDot, { backgroundColor: colors.gold }]} />
-          <View style={[styles.ornamentLine, { backgroundColor: colors.goldSoft }]} />
-        </View>
-
-        <Text style={[styles.mantraText, { color: colors.textPrimary }]}>
-          {'Hare Krishna Hare Krishna\nKrishna Krishna Hare Hare\nHare Rama Hare Rama\nRama Rama Hare Hare'}
-        </Text>
-      </View>
+      <MantraBanner enableIntroMantra={enableIntroMantra} />
     </View>
   );
 }
@@ -288,34 +265,5 @@ const styles = StyleSheet.create({
     fontFamily: FONTS.sansSemiBold,
     fontSize: 13,
     fontVariant: ['tabular-nums'],
-  },
-  mantraCard: {
-    borderWidth: 1,
-    paddingVertical: SPACING.sm + 4,
-    paddingHorizontal: SPACING.md,
-    alignItems: 'center',
-  },
-  ornamentRow: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    gap: 8,
-    marginBottom: 6,
-    width: 96,
-  },
-  ornamentLine: {
-    flex: 1,
-    height: 1,
-  },
-  ornamentDot: {
-    width: 5,
-    height: 5,
-    borderRadius: RADII.full,
-  },
-  mantraText: {
-    fontFamily: FONTS.serifMedium,
-    fontSize: 17,
-    lineHeight: 23,
-    textAlign: 'center',
-    letterSpacing: 0.2,
   },
 });

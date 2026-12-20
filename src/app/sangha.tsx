@@ -27,6 +27,7 @@ import {
   toggleHaribolEncouragement,
 } from '@/utils/cloudSync';
 import { triggerSelectionHaptic } from '@/utils/haptics';
+import { isSameSadhanaDay } from '@/utils/sadhanaDay';
 
 function formatRelativeTime(isoDate: string): string {
   const diffMs = Math.max(0, Date.now() - new Date(isoDate).getTime());
@@ -164,9 +165,10 @@ export default function SanghaScreen() {
     if (!user) return;
     triggerSelectionHaptic();
 
-    const startOfToday = new Date();
-    startOfToday.setHours(0, 0, 0, 0);
-    const wasPostedToday = new Date(post.created_at).getTime() >= startOfToday.getTime();
+    const wasPostedToday = isSameSadhanaDay(
+      new Date(post.created_at),
+      new Date()
+    );
 
     setPosts((prev) => prev.filter((p) => p.id !== post.id));
     if (wasPostedToday) {

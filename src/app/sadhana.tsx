@@ -202,7 +202,7 @@ export default function SadhanaScreen() {
               each day you reach your daily round goal.
             </Text>
             <Text style={styles.rulesItem}>
-              • Complete your daily goal on consecutive calendar days to grow your streak.
+              • Complete your daily goal on consecutive Sadhana days (3:00 AM – 3:00 AM) to grow your streak.
             </Text>
           </View>
 

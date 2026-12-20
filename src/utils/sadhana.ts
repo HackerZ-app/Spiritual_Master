@@ -4,7 +4,11 @@ import {
   POINTS_PER_ROUND,
   SadhanaStats,
 } from '@/types/japa';
-import { addDaysToDateKey, diffDaysBetweenKeys, getLocalDateKey } from '@/utils/date';
+import { diffDaysBetweenKeys } from '@/utils/date';
+import {
+  getPreviousSadhanaDateKey,
+  getSadhanaDateKey,
+} from '@/utils/sadhanaDay';
 
 export type HeatmapLevel = 0 | 1 | 2 | 3 | 4;
 
@@ -48,7 +52,7 @@ export function buildDailyRecord(
  */
 export function calculateSadhanaStats(
   dailyRecords: Record<string, DailyRecord>,
-  todayKey: string = getLocalDateKey()
+  todayKey: string = getSadhanaDateKey()
 ): SadhanaStats {
   let totalPoints = 0;
   let totalRounds = 0;
@@ -64,14 +68,14 @@ export function calculateSadhanaStats(
     }
   }
 
-  // Current streak: start at today if goalMet, otherwise check yesterday
+  // Current streak: start at today if goalMet, otherwise check yesterday (3 AM Sadhana day)
   let currentStreak = 0;
   const todayMet = dailyRecords[todayKey]?.goalMet === true;
-  let cursor = todayMet ? todayKey : addDaysToDateKey(todayKey, -1);
+  let cursor = todayMet ? todayKey : getPreviousSadhanaDateKey(todayKey);
 
   while (dailyRecords[cursor]?.goalMet === true) {
     currentStreak += 1;
-    cursor = addDaysToDateKey(cursor, -1);
+    cursor = getPreviousSadhanaDateKey(cursor);
   }
 
   // Longest streak across all recorded dates

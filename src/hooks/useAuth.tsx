@@ -20,6 +20,7 @@ import {
   updateSadhanaVisibility,
   updateUserAvatarSeed,
 } from '@/utils/cloudSync';
+import { getSadhanaDateKey } from '@/utils/sadhanaDay';
 import { isSupabaseConfigured, supabase } from '@/utils/supabase';
 
 export interface AuthActionResult {
@@ -90,7 +91,7 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
           mergeAndSyncDailyRecords(
             userId,
             dailyRecordsRef.current,
-            lastActiveDateRef.current
+            getSadhanaDateKey()
           ),
         ]);
         if (merged) {

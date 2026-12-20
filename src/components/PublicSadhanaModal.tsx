@@ -16,7 +16,7 @@ import { useAuth } from '@/hooks/useAuth';
 import { COLORS, FONTS, RADII, SPACING } from '@/theme/tokens';
 import { PublicDevoteeSadhana } from '@/types/sangha';
 import { fetchPublicDevoteeSadhana } from '@/utils/cloudSync';
-import { getLocalDateKey } from '@/utils/date';
+import { getSadhanaDateKey } from '@/utils/sadhanaDay';
 
 interface PublicSadhanaModalProps {
   visible: boolean;
@@ -66,7 +66,7 @@ function PublicSadhanaModalContent({
 
   const displayName = data?.profile.display_name || targetDisplayName;
   const avatarSeed = data?.profile.avatar_seed ?? targetAvatarSeed;
-  const todayKey = getLocalDateKey();
+  const todayKey = getSadhanaDateKey();
 
   return (
     <Pressable style={styles.backdrop} onPress={onClose}>

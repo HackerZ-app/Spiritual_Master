@@ -20,8 +20,11 @@ import {
   MIN_DAILY_GOAL,
   SadhanaStats,
 } from '@/types/japa';
-import { getLocalDateKey } from '@/utils/date';
 import { buildDailyRecord, calculateSadhanaStats } from '@/utils/sadhana';
+import {
+  getMsUntilNextSadhanaRollover,
+  getSadhanaDateKey,
+} from '@/utils/sadhanaDay';
 
 const STORAGE_KEY_V2 = '@japa/progress_v2';
 const LEGACY_STORAGE_KEY_V1 = '@japa/progress_v1';
@@ -67,7 +70,7 @@ function computeAverageSeconds(history: number[]): number | null {
   return Math.round(total / history.length);
 }
 
-function createInitialState(todayKey: string = getLocalDateKey()): JapaPersistedState {
+function createInitialState(todayKey: string = getSadhanaDateKey()): JapaPersistedState {
   return {
     currentBeads: 0,
     completedRoundsToday: 0,
@@ -122,7 +125,7 @@ function sanitizeDailyRecords(
 }
 
 function sanitizeState(raw: unknown): JapaPersistedState {
-  const todayKey = getLocalDateKey();
+  const todayKey = getSadhanaDateKey();
   if (!raw || typeof raw !== 'object') {
     return createInitialState(todayKey);
   }
@@ -134,7 +137,7 @@ function sanitizeState(raw: unknown): JapaPersistedState {
       : 0;
   const completedRoundsToday =
     typeof parsed.completedRoundsToday === 'number' &&
-    Number.isFinite(parsed.completedRoundsToday)
+      Number.isFinite(parsed.completedRoundsToday)
       ? Math.max(0, Math.floor(parsed.completedRoundsToday))
       : 0;
   const dailyGoal =
@@ -355,7 +358,7 @@ function useJapaStorageInternal(): UseJapaStorageReturn {
         ]);
         const storedJson = storedV2 ?? (await AsyncStorage.getItem(LEGACY_STORAGE_KEY_V1));
         const migratedFromV1 = !storedV2 && Boolean(storedJson);
-        const todayKey = getLocalDateKey();
+        const todayKey = getSadhanaDateKey();
 
         if (isMounted) {
           if (storedLastRound) {
@@ -430,7 +433,7 @@ function useJapaStorageInternal(): UseJapaStorageReturn {
     };
   }, [getCurrentElapsedMs, isTimerRunning, pauseTimer]);
 
-  // Auto-pause when backgrounded/inactive and check calendar rollover on return
+  // Auto-pause when backgrounded/inactive and check Sadhana day (3 AM) rollover on return
   useEffect(() => {
     const subscription = AppState.addEventListener('change', (nextAppState) => {
       if (nextAppState === 'background' || nextAppState === 'inactive') {
@@ -440,7 +443,7 @@ function useJapaStorageInternal(): UseJapaStorageReturn {
       if (nextAppState !== 'active' || !isLoaded) {
         return;
       }
-      const todayKey = getLocalDateKey();
+      const todayKey = getSadhanaDateKey();
       const { nextState, rolledOver } = rolloverIfNeeded(stateRef.current, todayKey);
       if (rolledOver) {
         commitState(nextState);
@@ -453,8 +456,30 @@ function useJapaStorageInternal(): UseJapaStorageReturn {
     };
   }, [commitState, isLoaded, pauseTimer, resetRoundTimer]);
 
+  // Automatic Sadhana day rollover if the app stays open across 3:00 AM local time
+  useEffect(() => {
+    if (!isLoaded) return;
+
+    const msUntilRollover = getMsUntilNextSadhanaRollover();
+    const timerId = setTimeout(() => {
+      const todayKey = getSadhanaDateKey();
+      const { nextState, rolledOver } = rolloverIfNeeded(
+        stateRef.current,
+        todayKey
+      );
+      if (rolledOver) {
+        commitState(nextState);
+        resetRoundTimer();
+      }
+    }, msUntilRollover);
+
+    return () => {
+      clearTimeout(timerId);
+    };
+  }, [commitState, isLoaded, resetRoundTimer, state.lastActiveDate]);
+
   const incrementBead = useCallback((): BeadTapResult => {
-    const todayKey = getLocalDateKey();
+    const todayKey = getSadhanaDateKey();
     const { nextState: base } = rolloverIfNeeded(stateRef.current, todayKey);
     const prevRecord =
       base.dailyRecords[todayKey] ??
@@ -545,7 +570,7 @@ function useJapaStorageInternal(): UseJapaStorageReturn {
   }, [commitState, getCurrentElapsedMs, startOrResumeTimer]);
 
   const undoBead = useCallback((): boolean => {
-    const todayKey = getLocalDateKey();
+    const todayKey = getSadhanaDateKey();
     const { nextState: base, rolledOver } = rolloverIfNeeded(stateRef.current, todayKey);
     if (rolledOver) {
       commitState(base);
@@ -572,7 +597,7 @@ function useJapaStorageInternal(): UseJapaStorageReturn {
   }, [commitState, resetRoundTimer]);
 
   const resetCurrentRound = useCallback(() => {
-    const todayKey = getLocalDateKey();
+    const todayKey = getSadhanaDateKey();
     const { nextState: base } = rolloverIfNeeded(stateRef.current, todayKey);
     resetRoundTimer();
     commitState({
@@ -583,7 +608,7 @@ function useJapaStorageInternal(): UseJapaStorageReturn {
 
   const setDailyGoal = useCallback(
     (goal: number) => {
-      const todayKey = getLocalDateKey();
+      const todayKey = getSadhanaDateKey();
       const { nextState: base } = rolloverIfNeeded(stateRef.current, todayKey);
       const clampedGoal = clampGoal(goal);
       const nextRecords = { ...base.dailyRecords };
@@ -607,7 +632,7 @@ function useJapaStorageInternal(): UseJapaStorageReturn {
 
   const setSadhanaPublic = useCallback(
     (isPublic: boolean) => {
-      const todayKey = getLocalDateKey();
+      const todayKey = getSadhanaDateKey();
       const { nextState: base } = rolloverIfNeeded(stateRef.current, todayKey);
       commitState({
         ...base,
@@ -618,7 +643,7 @@ function useJapaStorageInternal(): UseJapaStorageReturn {
   );
 
   const resetAllLocalData = useCallback(async () => {
-    const todayKey = getLocalDateKey();
+    const todayKey = getSadhanaDateKey();
     const freshState = createInitialState(todayKey);
     stateRef.current = freshState;
     setState(freshState);
@@ -639,7 +664,7 @@ function useJapaStorageInternal(): UseJapaStorageReturn {
 
   const mergeRemoteRecords = useCallback(
     (mergedRecords: Record<string, DailyRecord>) => {
-      const todayKey = getLocalDateKey();
+      const todayKey = getSadhanaDateKey();
       const { nextState: base } = rolloverIfNeeded(stateRef.current, todayKey);
       const todayMerged = mergedRecords[todayKey];
       const nextCompletedToday = todayMerged

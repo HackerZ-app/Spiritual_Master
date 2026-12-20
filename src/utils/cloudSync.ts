@@ -6,8 +6,9 @@ import {
   SanghaPost,
   UserProfile,
 } from '@/types/sangha';
-import { addDaysToDateKey, getLocalDateKey } from '@/utils/date';
+import { addDaysToDateKey } from '@/utils/date';
 import { buildDailyRecord, calculateSadhanaStats } from '@/utils/sadhana';
+import { getSadhanaDateKey, getSadhanaDayStart } from '@/utils/sadhanaDay';
 import { supabase } from '@/utils/supabase';
 
 interface RemoteDailyLogRow {
@@ -263,9 +264,7 @@ export async function fetchSanghaFeed(
     }
   }
 
-  const startOfToday = new Date();
-  startOfToday.setHours(0, 0, 0, 0);
-  const startOfTodayMs = startOfToday.getTime();
+  const startOfTodayMs = getSadhanaDayStart().getTime();
 
   let collectiveRoundsToday = 0;
 
@@ -440,7 +439,7 @@ export async function fetchPublicDevoteeSadhana(
     };
   }
 
-  const todayKey = getLocalDateKey();
+  const todayKey = getSadhanaDateKey();
   const twelveWeeksAgoKey = addDaysToDateKey(todayKey, -83);
 
   const { data: logRows, error: logsErr } = await supabase

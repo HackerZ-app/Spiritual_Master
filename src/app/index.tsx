@@ -164,6 +164,7 @@ export default function ChantingScreen() {
             greeting={greeting}
             streakDays={stats.currentStreak}
             totalPoints={stats.totalPoints}
+            enableIntroMantra
             onPressMenu={() => {
               triggerSelectionHaptic();
               setDrawerVisible(true);
