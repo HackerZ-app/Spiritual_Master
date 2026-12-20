@@ -22,6 +22,7 @@ import { SafeAreaProvider } from 'react-native-safe-area-context';
 import { BadgeUnlockModal } from '@/components/BadgeUnlockModal';
 import { FloatingBeadOverlay } from '@/components/FloatingBeadOverlay';
 import { ShlokaUnlockModal } from '@/components/ShlokaUnlockModal';
+import { WhatsNewTourModal } from '@/components/WhatsNewTourModal';
 import { AppSettingsProvider } from '@/hooks/useAppSettings';
 import { AuthProvider } from '@/hooks/useAuth';
 import { BadgesProvider } from '@/hooks/useBadges';
@@ -100,6 +101,7 @@ function RootNavigator() {
       <FloatingBeadOverlay />
       <BadgeUnlockModal />
       <ShlokaUnlockModal />
+      <WhatsNewTourModal />
     </>
   );
 }
