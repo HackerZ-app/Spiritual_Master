@@ -1,4 +1,9 @@
-export type ThemeId = 'sandalwood' | 'vrindavan' | 'ekadashi' | 'tulsi-sky';
+export type ThemeId =
+  | 'sandalwood'
+  | 'vrindavan'
+  | 'ekadashi'
+  | 'tulsi-sky'
+  | 'tulsi_mala_3d';
 
 export interface ThemePalette {
   background: string;
@@ -247,6 +252,56 @@ export const THEMES: Record<ThemeId, AppTheme> = {
       },
     },
   },
+  tulsi_mala_3d: {
+    id: 'tulsi_mala_3d',
+    name: 'Sacred 3D Tulsi Mala',
+    subtitle:
+      'Tactile 3D carved Tulsi wood beads on braided cotton cord — swipe down or tap each bead',
+    isDark: false,
+    beadGradient: ['#EBD2AA', '#B57B45', '#6E421B'],
+    previewSwatches: ['#F6F1E7', '#EFE7D8', '#8C5A2B', '#B8531C'],
+    colors: {
+      background: '#F6F1E7',
+      bgPrimary: '#F6F1E7',
+      bgSecondary: '#EFE7D8',
+      surface: '#EFE7D8',
+      surfaceElevated: '#FBF7EF',
+      surfacePressed: '#E8DEC9',
+      surfaceCard: '#EFE7D8',
+      surfaceRecessed: '#E9E0CE',
+      primary: '#8C5A2B',
+      primaryAccent: '#B8531C',
+      primarySoft: 'rgba(140, 90, 43, 0.14)',
+      accentPrimary: '#8C5A2B',
+      accentSecondary: '#B8531C',
+      gold: '#B8531C',
+      goldSoft: 'rgba(184, 83, 28, 0.22)',
+      textPrimary: '#2C1E14',
+      textSecondary: '#6A5240',
+      textMuted: '#987E68',
+      textOnAccent: '#FFFDF9',
+      border: '#DFD2BC',
+      borderSubtle: '#EAE0CE',
+      borderHairline: '#EAE0CE',
+      cardBorder: '#DFD2BC',
+      cardShadowColor: '#8C5A2B',
+      beadGradient: ['#EBD2AA', '#B57B45', '#6E421B'],
+      ringTrack: '#E3D7C2',
+      ringProgress: '#8C5A2B',
+      success: '#4B7A58',
+      successSoft: '#E6EFE9',
+      danger: '#B64B3A',
+      dangerSoft: '#FBEAE7',
+      overlay: 'rgba(44, 30, 20, 0.44)',
+      heatmap: {
+        0: '#EFE7D8',
+        1: '#E5CAA9',
+        2: '#C89563',
+        3: '#8C5A2B',
+        4: '#B8531C',
+      },
+    },
+  },
 };
 
 export const THEME_ORDER: ThemeId[] = [
@@ -254,6 +309,7 @@ export const THEME_ORDER: ThemeId[] = [
   'vrindavan',
   'ekadashi',
   'tulsi-sky',
+  'tulsi_mala_3d',
 ];
 
 export const COLORS = THEMES.sandalwood.colors;

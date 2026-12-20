@@ -10,6 +10,7 @@ import { ControlsBar } from '@/components/ControlsBar';
 import { GoalModal } from '@/components/GoalModal';
 import { GoalProgress } from '@/components/GoalProgress';
 import { HeaderBar } from '@/components/HeaderBar';
+import { RealisticMala3D } from '@/components/RealisticMala3D';
 import { ResetConfirmModal } from '@/components/ResetConfirmModal';
 import { RoundTimerPill } from '@/components/RoundTimerPill';
 import { ShareSanghaModal } from '@/components/ShareSanghaModal';
@@ -46,7 +47,7 @@ export default function ChantingScreen() {
   const { user, profile } = useAuth();
   const { isVoiceMutedRef, completionVoice, completionVoiceRef } = useVoiceSettings();
   const { circleMode } = useAppSettings();
-  const { colors } = useTheme();
+  const { theme, colors } = useTheme();
 
   const greeting = useMemo(() => {
     if (!user) return 'Hare Krishna';
@@ -184,7 +185,17 @@ export default function ChantingScreen() {
 
         <View style={styles.heroSection}>
           {circleMode === 'fixed' ? (
-            <BeadCounter currentBeads={currentBeads} onPressBead={handlePressBead} />
+            theme.id === 'tulsi_mala_3d' ? (
+              <RealisticMala3D
+                currentBeads={currentBeads}
+                onPressBead={handlePressBead}
+              />
+            ) : (
+              <BeadCounter
+                currentBeads={currentBeads}
+                onPressBead={handlePressBead}
+              />
+            )
           ) : (
             <Text
               style={[styles.floatingCaption, { color: colors.textMuted }]}

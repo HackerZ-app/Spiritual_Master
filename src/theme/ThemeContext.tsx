@@ -19,7 +19,8 @@ function isValidThemeId(val: unknown): val is ThemeId {
     val === 'sandalwood' ||
     val === 'vrindavan' ||
     val === 'ekadashi' ||
-    val === 'tulsi-sky'
+    val === 'tulsi-sky' ||
+    val === 'tulsi_mala_3d'
   );
 }
 

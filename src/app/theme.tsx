@@ -117,42 +117,65 @@ export default function ThemeScreen() {
                       ))}
                     </View>
 
-                    {isSelected ? (
-                      <View
-                        style={[
-                          styles.activePill,
-                          {
-                            backgroundColor:
-                              id === 'tulsi-sky'
-                                ? colors.accentPrimary
-                                : colors.primarySoft,
-                          },
-                        ]}
-                      >
-                        <Ionicons
-                          name="checkmark-circle"
-                          size={14}
-                          color={
-                            id === 'tulsi-sky'
-                              ? colors.textOnAccent
-                              : colors.primary
-                          }
-                        />
-                        <Text
+                    <View style={styles.cardBadgeRow}>
+                      {id === 'tulsi_mala_3d' ? (
+                        <View
                           style={[
-                            styles.activePillText,
+                            styles.featureBadge,
                             {
-                              color:
-                                id === 'tulsi-sky'
-                                  ? colors.textOnAccent
-                                  : colors.primary,
+                              backgroundColor: 'rgba(184, 83, 28, 0.14)',
+                              borderColor: 'rgba(184, 83, 28, 0.35)',
                             },
                           ]}
                         >
-                          Active
-                        </Text>
-                      </View>
-                    ) : null}
+                          <Text
+                            style={[
+                              styles.featureBadgeText,
+                              { color: item.colors.accentSecondary },
+                            ]}
+                          >
+                            3D Realistic Mala
+                          </Text>
+                        </View>
+                      ) : null}
+
+                      {isSelected ? (
+                        <View
+                          style={[
+                            styles.activePill,
+                            {
+                              backgroundColor:
+                                id === 'tulsi-sky'
+                                  ? colors.accentPrimary
+                                  : colors.primarySoft,
+                            },
+                          ]}
+                        >
+                          <Ionicons
+                            name="checkmark-circle"
+                            size={14}
+                            color={
+                              id === 'tulsi-sky'
+                                ? colors.textOnAccent
+                                : colors.primary
+                            }
+                          />
+                          <Text
+                            style={[
+                              styles.activePillText,
+                              {
+                                color:
+                                  id === 'tulsi-sky'
+                                    ? colors.textOnAccent
+                                    : colors.primary,
+                              },
+                            ]}
+                          >
+                            Active
+                          </Text>
+                        </View>
+                      ) : null}
+                    </View>
                   </View>
 
                   <Text style={[styles.themeName, { color: colors.textPrimary }]}>
@@ -222,6 +245,85 @@ export default function ThemeScreen() {
                           </Text>
                         </View>
                       </LinearGradient>
+                    ) : id === 'tulsi_mala_3d' ? (
+                      <View
+                        style={[
+                          styles.miniPreviewInner,
+                          { backgroundColor: item.colors.background },
+                        ]}
+                      >
+                        <View style={styles.malaMiniStrand}>
+                          <View
+                            style={[
+                              styles.malaMiniCord,
+                              { backgroundColor: '#DFD0B5' },
+                            ]}
+                          />
+                          <View
+                            style={[
+                              styles.malaMiniBeadSm,
+                              {
+                                backgroundColor: '#B57B45',
+                                borderColor: '#6E421B',
+                              },
+                            ]}
+                          />
+                          <View
+                            style={[
+                              styles.malaMiniKnot,
+                              { backgroundColor: '#EBD2AA' },
+                            ]}
+                          />
+                          <View
+                            style={[
+                              styles.malaMiniBeadLg,
+                              {
+                                backgroundColor: '#C88B4B',
+                                borderColor: '#6E421B',
+                              },
+                            ]}
+                          >
+                            <View style={styles.malaMiniSpecular} />
+                          </View>
+                          <View
+                            style={[
+                              styles.malaMiniKnot,
+                              { backgroundColor: '#EBD2AA' },
+                            ]}
+                          />
+                          <View
+                            style={[
+                              styles.malaMiniBeadSm,
+                              {
+                                backgroundColor: '#8C5A2B',
+                                borderColor: '#4D2C12',
+                              },
+                            ]}
+                          />
+                          <View
+                            style={[
+                              styles.malaMiniTassel,
+                              { backgroundColor: item.colors.accentSecondary },
+                            ]}
+                          />
+                        </View>
+
+                        <View
+                          style={[
+                            styles.miniSakshiBadge,
+                            { backgroundColor: item.colors.accentPrimary },
+                          ]}
+                        >
+                          <Text
+                            style={[
+                              styles.miniSakshiText,
+                              { color: item.colors.textOnAccent },
+                            ]}
+                          >
+                            108 Beads
+                          </Text>
+                        </View>
+                      </View>
                     ) : (
                       <View
                         style={[
@@ -345,7 +447,25 @@ const styles = StyleSheet.create({
     flexDirection: 'row',
     alignItems: 'center',
     justifyContent: 'space-between',
+    gap: 8,
     marginBottom: 2,
+  },
+  cardBadgeRow: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 6,
+    flexWrap: 'wrap',
+    justifyContent: 'flex-end',
+  },
+  featureBadge: {
+    borderWidth: 1,
+    paddingHorizontal: 9,
+    paddingVertical: 3.5,
+    borderRadius: RADII.full,
+  },
+  featureBadgeText: {
+    fontFamily: FONTS.sansSemiBold,
+    fontSize: 11,
   },
   swatchGroup: {
     flexDirection: 'row',
@@ -421,5 +541,53 @@ const styles = StyleSheet.create({
     fontFamily: FONTS.sansSemiBold,
     fontSize: 11,
     fontVariant: ['tabular-nums'],
+  },
+  malaMiniStrand: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 5,
+    position: 'relative',
+    paddingVertical: 2,
+  },
+  malaMiniCord: {
+    position: 'absolute',
+    left: 6,
+    right: 10,
+    height: 2,
+  },
+  malaMiniBeadSm: {
+    width: 14,
+    height: 14,
+    borderRadius: RADII.full,
+    borderWidth: 1,
+  },
+  malaMiniBeadLg: {
+    width: 19,
+    height: 19,
+    borderRadius: RADII.full,
+    borderWidth: 1,
+    position: 'relative',
+  },
+  malaMiniSpecular: {
+    position: 'absolute',
+    top: 3,
+    left: 3,
+    width: 5,
+    height: 5,
+    borderRadius: RADII.full,
+    backgroundColor: 'rgba(255, 250, 238, 0.72)',
+  },
+  malaMiniKnot: {
+    width: 5,
+    height: 5,
+    borderRadius: RADII.full,
+  },
+  malaMiniTassel: {
+    width: 8,
+    height: 10,
+    borderTopLeftRadius: 2,
+    borderTopRightRadius: 2,
+    borderBottomLeftRadius: 4,
+    borderBottomRightRadius: 4,
   },
 });
