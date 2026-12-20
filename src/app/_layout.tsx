@@ -21,9 +21,11 @@ import { SafeAreaProvider } from 'react-native-safe-area-context';
 
 import { BadgeUnlockModal } from '@/components/BadgeUnlockModal';
 import { FloatingBeadOverlay } from '@/components/FloatingBeadOverlay';
+import { ShlokaUnlockModal } from '@/components/ShlokaUnlockModal';
 import { AppSettingsProvider } from '@/hooks/useAppSettings';
 import { AuthProvider } from '@/hooks/useAuth';
 import { BadgesProvider } from '@/hooks/useBadges';
+import { DailyShlokaProvider } from '@/hooks/useDailyShloka';
 import { JapaStorageProvider } from '@/hooks/useJapaStorage';
 import { RemindersProvider } from '@/hooks/useReminders';
 import { useVoiceSettings, VoiceSettingsProvider } from '@/hooks/useVoiceSettings';
@@ -97,6 +99,7 @@ function RootNavigator() {
       />
       <FloatingBeadOverlay />
       <BadgeUnlockModal />
+      <ShlokaUnlockModal />
     </>
   );
 }
@@ -131,9 +134,11 @@ export default function RootLayout() {
             <JapaStorageProvider>
               <BadgesProvider>
                 <AuthProvider>
-                  <RemindersProvider>
-                    <RootNavigator />
-                  </RemindersProvider>
+                  <DailyShlokaProvider>
+                    <RemindersProvider>
+                      <RootNavigator />
+                    </RemindersProvider>
+                  </DailyShlokaProvider>
                 </AuthProvider>
               </BadgesProvider>
             </JapaStorageProvider>

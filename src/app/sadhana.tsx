@@ -13,12 +13,19 @@ import {
 } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 
+import { ShlokaVerseBody, useShlokaActions } from '@/components/DailyShlokaCard';
 import { SadhanaHeatmap } from '@/components/SadhanaHeatmap';
 import { ShareSanghaModal } from '@/components/ShareSanghaModal';
+import { DAILY_SHLOKAS } from '@/constants/dailyShlokas';
 import { useAuth } from '@/hooks/useAuth';
+import {
+  UnlockedShlokaHistoryItem,
+  useDailyShloka,
+} from '@/hooks/useDailyShloka';
 import { useJapaStorage } from '@/hooks/useJapaStorage';
 import { COLORS, FONTS, RADII, SPACING } from '@/theme/tokens';
 import { DAILY_GOAL_BONUS_POINTS, POINTS_PER_ROUND } from '@/types/japa';
+import { formatDateKeyLong } from '@/utils/date';
 import { triggerSelectionHaptic } from '@/utils/haptics';
 
 interface StatTileProps {
@@ -43,6 +50,74 @@ function StatTile({ icon, iconColor, iconBg, label, value, sublabel }: StatTileP
   );
 }
 
+function UnlockedShlokaModalContent({
+  item,
+  onClose,
+}: {
+  item: UnlockedShlokaHistoryItem;
+  onClose: () => void;
+}) {
+  const { copied, isSharing, shareFeedback, handleCopyVerse, handleShareToSangha } =
+    useShlokaActions(item.shloka);
+
+  return (
+    <Pressable style={styles.modalBackdrop} onPress={onClose}>
+      <Pressable style={styles.shlokaArchiveDialog} onPress={(e) => e.stopPropagation()}>
+        <Text style={styles.shlokaArchiveDate}>
+          {formatDateKeyLong(item.dateKey)}
+        </Text>
+        <ShlokaVerseBody shloka={item.shloka} />
+        {shareFeedback ? (
+          <Text
+            style={[
+              styles.shlokaFeedbackText,
+              { color: shareFeedback.ok ? COLORS.success : COLORS.textSecondary },
+            ]}
+          >
+            {shareFeedback.text}
+          </Text>
+        ) : null}
+        <View style={styles.modalActions}>
+          <Pressable
+            onPress={() => void handleCopyVerse()}
+            style={({ pressed }) => [
+              styles.modalBtn,
+              styles.modalCancelBtn,
+              pressed && styles.modalCancelPressed,
+            ]}
+          >
+            <Text style={styles.modalCancelText}>
+              {copied ? 'Copied ✓' : 'Copy Verse'}
+            </Text>
+          </Pressable>
+          <Pressable
+            onPress={() => void handleShareToSangha()}
+            disabled={isSharing}
+            style={({ pressed }) => [
+              styles.modalBtn,
+              styles.shlokaShareBtn,
+              pressed && styles.shareBtnPressed,
+            ]}
+          >
+            <Text style={styles.modalConfirmText}>
+              {isSharing ? 'Sharing...' : 'Share to Sangha'}
+            </Text>
+          </Pressable>
+        </View>
+        <Pressable
+          onPress={onClose}
+          style={({ pressed }) => [
+            styles.shlokaCloseBtn,
+            pressed && styles.modalCancelPressed,
+          ]}
+        >
+          <Text style={styles.modalCancelText}>Close</Text>
+        </Pressable>
+      </Pressable>
+    </Pressable>
+  );
+}
+
 export default function SadhanaScreen() {
   const {
     isLoaded,
@@ -55,10 +130,13 @@ export default function SadhanaScreen() {
     setSadhanaPublic,
     resetAllLocalData,
   } = useJapaStorage();
+  const { unlockedHistory } = useDailyShloka();
   const { user: authUser, resetCloudData, syncSadhanaVisibility: syncVisibility } = useAuth();
 
   const [shareModalVisible, setShareModalVisible] = useState(false);
   const [resetModalVisible, setResetModalVisible] = useState(false);
+  const [selectedShlokaItem, setSelectedShlokaItem] =
+    useState<UnlockedShlokaHistoryItem | null>(null);
 
   const handleBack = () => {
     triggerSelectionHaptic();
@@ -188,6 +266,62 @@ export default function SadhanaScreen() {
             fallbackGoal={dailyGoal}
           />
 
+          {/* Unlocked Shlokas Archive */}
+          <View style={styles.shlokaArchiveCard}>
+            <View style={styles.shlokaArchiveHeader}>
+              <View style={styles.shlokaArchiveTitleRow}>
+                <Ionicons name="book-outline" size={16} color={COLORS.primary} />
+                <Text style={styles.rulesTitle}>Unlocked Shlokas</Text>
+              </View>
+              <View style={styles.shlokaCountPill}>
+                <Text style={styles.shlokaCountText}>
+                  {`${unlockedHistory.length} / ${DAILY_SHLOKAS.length} Days`}
+                </Text>
+              </View>
+            </View>
+
+            {unlockedHistory.length === 0 ? (
+              <Text style={styles.shlokaEmptyText}>
+                Complete your daily goal on any Sadhana day to unlock and collect its verse here.
+              </Text>
+            ) : (
+              <View style={styles.shlokaArchiveList}>
+                {unlockedHistory.slice(0, 12).map((item) => (
+                  <Pressable
+                    key={item.dateKey}
+                    onPress={() => {
+                      triggerSelectionHaptic();
+                      setSelectedShlokaItem(item);
+                    }}
+                    style={({ pressed }) => [
+                      styles.shlokaArchiveRow,
+                      pressed && styles.shlokaArchiveRowPressed,
+                    ]}
+                    accessibilityRole="button"
+                    accessibilityLabel={`Read ${item.shloka.reference} unlocked on ${formatDateKeyLong(item.dateKey)}`}
+                  >
+                    <View style={styles.shlokaArchiveRowText}>
+                      <Text style={styles.shlokaArchiveRef}>
+                        {`${item.shloka.source} • ${item.shloka.reference}`}
+                      </Text>
+                      <Text style={styles.shlokaArchiveSnippet} numberOfLines={1}>
+                        {item.shloka.translation}
+                      </Text>
+                    </View>
+                    <Text style={styles.shlokaArchiveDateChip}>
+                      {item.dateKey}
+                    </Text>
+                    <Ionicons
+                      name="chevron-forward"
+                      size={15}
+                      color={COLORS.textMuted}
+                    />
+                  </Pressable>
+                ))}
+              </View>
+            )}
+          </View>
+
           <View style={styles.rulesCard}>
             <View style={styles.rulesHeader}>
               <Ionicons name="ribbon-outline" size={16} color={COLORS.gold} />
@@ -238,6 +372,20 @@ export default function SadhanaScreen() {
         visible={shareModalVisible}
         onClose={() => setShareModalVisible(false)}
       />
+
+      <Modal
+        visible={selectedShlokaItem !== null}
+        transparent
+        animationType="fade"
+        onRequestClose={() => setSelectedShlokaItem(null)}
+      >
+        {selectedShlokaItem ? (
+          <UnlockedShlokaModalContent
+            item={selectedShlokaItem}
+            onClose={() => setSelectedShlokaItem(null)}
+          />
+        ) : null}
+      </Modal>
 
       <Modal
         visible={resetModalVisible}
@@ -543,5 +691,114 @@ const styles = StyleSheet.create({
     fontFamily: FONTS.sansSemiBold,
     fontSize: 14,
     color: '#FFFFFF',
+  },
+  shlokaArchiveCard: {
+    backgroundColor: COLORS.surfaceElevated,
+    borderRadius: RADII.md,
+    borderWidth: 1,
+    borderColor: COLORS.border,
+    padding: SPACING.md,
+    gap: 10,
+  },
+  shlokaArchiveHeader: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'space-between',
+    gap: 8,
+  },
+  shlokaArchiveTitleRow: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 7,
+  },
+  shlokaCountPill: {
+    backgroundColor: COLORS.primarySoft,
+    borderWidth: 1,
+    borderColor: COLORS.goldSoft,
+    borderRadius: RADII.full,
+    paddingHorizontal: 10,
+    paddingVertical: 3,
+  },
+  shlokaCountText: {
+    fontFamily: FONTS.sansSemiBold,
+    fontSize: 11,
+    color: COLORS.primary,
+    fontVariant: ['tabular-nums'],
+  },
+  shlokaEmptyText: {
+    fontFamily: FONTS.sansRegular,
+    fontSize: 12.5,
+    lineHeight: 18,
+    color: COLORS.textSecondary,
+  },
+  shlokaArchiveList: {
+    gap: 8,
+  },
+  shlokaArchiveRow: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 10,
+    backgroundColor: COLORS.surface,
+    borderRadius: RADII.sm,
+    borderWidth: 1,
+    borderColor: COLORS.borderSubtle,
+    paddingHorizontal: 12,
+    paddingVertical: 9,
+  },
+  shlokaArchiveRowPressed: {
+    backgroundColor: COLORS.primarySoft,
+  },
+  shlokaArchiveRowText: {
+    flex: 1,
+    minWidth: 0,
+    gap: 2,
+  },
+  shlokaArchiveRef: {
+    fontFamily: FONTS.sansSemiBold,
+    fontSize: 12.5,
+    color: COLORS.textPrimary,
+  },
+  shlokaArchiveSnippet: {
+    fontFamily: FONTS.sansRegular,
+    fontSize: 11.5,
+    color: COLORS.textSecondary,
+  },
+  shlokaArchiveDateChip: {
+    fontFamily: FONTS.sansMedium,
+    fontSize: 10.5,
+    color: COLORS.textMuted,
+    fontVariant: ['tabular-nums'],
+  },
+  shlokaArchiveDialog: {
+    width: '100%',
+    maxWidth: 380,
+    backgroundColor: COLORS.surfaceElevated,
+    borderRadius: RADII.lg,
+    borderWidth: 1,
+    borderColor: COLORS.border,
+    padding: SPACING.lg,
+    gap: 12,
+  },
+  shlokaArchiveDate: {
+    fontFamily: FONTS.sansSemiBold,
+    fontSize: 12,
+    color: COLORS.gold,
+    textAlign: 'center',
+  },
+  shlokaFeedbackText: {
+    fontFamily: FONTS.sansMedium,
+    fontSize: 12,
+    textAlign: 'center',
+  },
+  shlokaShareBtn: {
+    backgroundColor: COLORS.primary,
+  },
+  shlokaCloseBtn: {
+    paddingVertical: 10,
+    borderRadius: RADII.md,
+    backgroundColor: COLORS.surface,
+    borderWidth: 1,
+    borderColor: COLORS.border,
+    alignItems: 'center',
   },
 });
